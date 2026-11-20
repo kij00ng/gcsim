@@ -93,7 +93,8 @@ func (c *char) startTwirlyWithPoints(points float64, hold bool) {
 	if hold {
 		c.absorbShards()
 	} else {
-		c.queueIndependent(c.twirlySrc, 143)
+		// ESTIMATE: first independent slam ~150-156f after tap E (60fps showcase); repeats every 118f (confirmed)
+		c.queueIndependent(c.twirlySrc, 150)
 	}
 }
 
