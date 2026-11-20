@@ -1,0 +1,93 @@
+package main
+
+// 원신 DPS 사이트용 추가 함수 (gcsim 본체는 그대로 두고 이 파일만 추가)
+//   simulateSeed(seed)        : simulate()와 같지만 시드를 지정한다 → 후보끼리 같은 난수로 비교
+//   optimizeSubstats(cfg, opt): KQM 표준 부옵션 최적화 (CLI의 -substatOptim과 같은 결과), Promise<string>
+
+import (
+	"errors"
+	"strconv"
+	"syscall/js"
+
+	"github.com/genshinsim/gcsim/pkg/agg"
+	"github.com/genshinsim/gcsim/pkg/gcs/ast"
+	"github.com/genshinsim/gcsim/pkg/gcs/eval"
+	"github.com/genshinsim/gcsim/pkg/optimization"
+	"github.com/genshinsim/gcsim/pkg/simulation"
+	"github.com/genshinsim/gcsim/pkg/simulator"
+)
+
+func init() {
+	js.Global().Set("simulateSeed", js.FuncOf(simulateSeed))
+	js.Global().Set("optimizeSubstats", js.FuncOf(optimizeSubstats))
+}
+
+func simulateSeed(this js.Value, args []js.Value) (out interface{}) {
+	defer func() {
+		if r := recover(); r != nil {
+			out = errorRecover(r)
+		}
+	}()
+
+	seed, err := strconv.ParseInt(args[0].String(), 10, 64)
+	if err != nil {
+		return marshal(err)
+	}
+
+	cpycfg := simcfg.Copy()
+	program := gcsl.Copy()
+	core, err := simulation.NewCore(seed, false, cpycfg)
+	if err != nil {
+		return marshal(err)
+	}
+	file := ast.NewFile()
+	ev, err := eval.NewEvaluator(file, program, core)
+	if err != nil {
+		return marshal(err)
+	}
+	sim, err := simulation.New(cpycfg, ev, core)
+	if err != nil {
+		return marshal(err)
+	}
+	result, err := sim.Run()
+	if err != nil {
+		return marshal(err)
+	}
+
+	summary := agg.Summarize(&result)
+	buffer, err = summary.MarshalMsg(buffer[:0])
+	if err != nil {
+		return marshal(err)
+	}
+	dst := js.Global().Get("Uint8Array").New(len(buffer))
+	if js.CopyBytesToJS(dst, buffer) != len(buffer) {
+		return marshal(errors.New("BytesToJS: copied array was the incorrect size"))
+	}
+	return dst
+}
+
+func optimizeSubstats(this js.Value, args []js.Value) interface{} {
+	in := args[0].String()
+	extra := ""
+	if len(args) > 1 && args[1].Type() == js.TypeString {
+		extra = args[1].String()
+	}
+	handler := js.FuncOf(func(_ js.Value, p []js.Value) interface{} {
+		resolve := p[0]
+		go func() {
+			defer func() {
+				if r := recover(); r != nil {
+					resolve.Invoke(errorRecover(r))
+				}
+			}()
+			res, err := optimization.OptimizeConfig(in, simulator.Options{}, extra, false)
+			if err != nil {
+				resolve.Invoke(marshal(err))
+				return
+			}
+			resolve.Invoke(res)
+		}()
+		return nil
+	})
+	return js.Global().Get("Promise").New(handler)
+}
