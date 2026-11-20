@@ -24,8 +24,8 @@ talents:
 
 docs:
   issues:
-    - Lumi's hitbox radii are estimates (they match the values used in code); not verified against hitbox data.
-    - Lumi's attacks have no hitlag (gadget attacks); the Fully-Charged Aimed Shot hitlag only applies on weakspot hits.
+    - Lumi's hitbox radii are taken from the datamine (ConfigAbility_Avatar_Linnea, Linnea_Partner_AttackSkill_01/02/03).
+    - Lumi's Million Ton Crush has 0.15s hitlag on the opponent in the datamine (not applied to Linnea, Lumi is a gadget); the Fully-Charged Aimed Shot hitlag only applies on weakspot hits.
   frames:
     - count: https://docs.google.com/spreadsheets/d/1JBfw7ObsV8QXKiOEsrkeTcc36yChs9azBST5514U5uI/
       count_credit: caramielle.
@@ -68,15 +68,16 @@ abilities:
       - name: Lumi_Pound
         shape: Circle
         center: Self
-        radius: 3
+        radius: 4
       - name: Lumi_Heavy_Overdrive
         shape: Circle
         center: Self
-        radius: 4
+        radius: 6
       - name: Lumi_Million_Ton_Crush
         shape: Circle
         center: Self
-        radius: 5
+        radius: 6.5
+        hitlag: {time: 0.15, scale: 0.05, deployable: true}
       - name: A1_Shred_Area
         shape: Circle
         center: Self

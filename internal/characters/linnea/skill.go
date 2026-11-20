@@ -194,7 +194,7 @@ func (c *char) millionTonHammer() {
 	}
 	snap := c.Snapshot(&ai)
 	c.c2MillionTonCDBonus(&snap)
-	ap := combat.NewCircleHitOnTarget(c.LumiPos(), nil, 5)
+	ap := combat.NewCircleHitOnTarget(c.LumiPos(), nil, 6.5) // Linnea_Partner_AttackSkill_03 (datamine)
 
 	ae := info.AttackEvent{
 		Info:        ai,
@@ -221,7 +221,7 @@ func (c *char) poundPoundHammer(src int) {
 		Mult:       skillPound[c.TalentLvlSkill()],
 		UseDef:     true,
 	}
-	ap := combat.NewCircleHitOnTarget(c.LumiPos(), nil, 3)
+	ap := combat.NewCircleHitOnTarget(c.LumiPos(), nil, 4) // Linnea_Partner_AttackSkill_01 (datamine)
 	c.Core.QueueAttack(ai, ap, 0, 0, c.particleCB)
 	c.Core.Tasks.Add(func() {
 		if c.skillSrc != src {
@@ -246,7 +246,7 @@ func (c *char) heavyOverdriveHammer() {
 		IgnoreDefPercent: 1,
 	}
 	snap := c.Snapshot(&ai)
-	ap := combat.NewCircleHitOnTarget(c.LumiPos(), nil, 4)
+	ap := combat.NewCircleHitOnTarget(c.LumiPos(), nil, 6) // Linnea_Partner_AttackSkill_02 (datamine)
 
 	ae := info.AttackEvent{
 		Info:        ai,
