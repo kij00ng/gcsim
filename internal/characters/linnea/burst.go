@@ -23,13 +23,16 @@ func init() {
 
 func (c *char) Burst(p map[string]int) (action.Info, error) {
 	src := c.Core.F
-	c.skillSrc = src
 	switch {
+	// Lumi is already out: only refresh her duration. Her attack and A1 loops keep running on their
+	// own src; taking over c.skillSrc here stopped both loops for the rest of the field time
+	// (review comment on genshinsim/gcsim#2596, burst.go:31).
 	case c.StatusIsActive(skillStandardPower):
 		c.AddStatus(skillStandardPower, skillDur, false)
 	case c.StatusIsActive(skillSuperPower):
 		c.AddStatus(skillSuperPower, skillDur, false)
 	default:
+		c.skillSrc = src
 		c.AddStatus(skillSuperPower, skillDur, false)
 		c.a1OnLumi(src)
 		c.advanceSkillIndex() // the first pound pound is skipped right after summoning
