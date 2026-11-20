@@ -16,6 +16,15 @@ var burstFrames []int
 const neferBurstBonusKey = "nefer-burst-veil-bonus"
 
 const (
+	burstHit1 = 104
+	burstHit2 = 149
+	// frames before the burst energy is drained. Not counted yet; 6 is the typical value of other
+	// characters (lauma, nahida, flins, ...). The PR used ConsumeEnergy(60), which is a 1s delay, not
+	// the amount (review comment on genshinsim/gcsim#3045, burst.go:93).
+	burstEnergyDrain = 6
+)
+
+const (
 	burstAttackCancelFrame         = 119
 	burstNormalChargeCancelFrame   = 131
 	burstPhantasmChargeCancelFrame = 124
@@ -48,7 +57,8 @@ func (c *char) Burst(p map[string]int) (action.Info, error) {
 		m := make([]float64, attributes.EndStatType)
 		m[attributes.DmgP] = bonus
 		c.AddAttackMod(character.AttackMod{
-			Base: modifier.NewBase(neferBurstBonusKey, 90),
+			// must last until hit 2 lands; 90 frames expired before it (review comment on #3045, burst.go:51)
+			Base: modifier.NewBase(neferBurstBonusKey, burstHit2+1),
 			Amount: func(atk *info.AttackEvent, t info.Target) []float64 {
 				if atk.Info.Abil != "Sacred Vow: True Eye's Phantasm (Hit 1)" && atk.Info.Abil != "Sacred Vow: True Eye's Phantasm (Hit 2)" {
 					return nil
@@ -86,11 +96,11 @@ func (c *char) Burst(p map[string]int) (action.Info, error) {
 	ap := combat.NewBoxHit(c.Core.Combat.Player(), c.Core.Combat.PrimaryTarget(), nil, 6, 10)
 	// The burst animation can be cancelled into a swap before the delayed
 	// second hit lands. Keep the hit tasks independent from the animation lock.
-	c.Core.QueueAttack(ai1, ap, 104, 104)
-	c.Core.QueueAttack(ai2, ap, 149, 149)
+	c.Core.QueueAttack(ai1, ap, burstHit1, burstHit1)
+	c.Core.QueueAttack(ai2, ap, burstHit2, burstHit2)
 
 	c.SetCD(action.ActionBurst, 15*60)
-	c.ConsumeEnergy(60)
+	c.ConsumeEnergy(burstEnergyDrain)
 
 	return action.Info{
 		Frames: func(next action.Action) int {
