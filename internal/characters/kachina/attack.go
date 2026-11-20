@@ -92,6 +92,8 @@ func (c *char) mountedAttack() action.Info {
 	}
 }
 
+// ESTIMATE: mounted attack frames are the PR's values; maintainers asked for a recount and the
+// available footage could not isolate them.
 var mountedFrames = [][]int{
 	frames.InitNormalCancelSlice(38, 51),
 	frames.InitNormalCancelSlice(36, 47),

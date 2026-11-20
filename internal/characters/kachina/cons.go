@@ -28,17 +28,18 @@ func (c *char) initC1() {
 		if !c.StatusIsActive(twirlyKey) || c.StatusIsActive(c1EnergyKey) {
 			return
 		}
-		c.AddStatus(c1EnergyKey, 5*60, true)
-		c.AddEnergy(c1EnergyKey, 3)
+		c.AddStatus(c1EnergyKey, int(c1[1]*60), true)
+		c.AddEnergy(c1EnergyKey, c1[0])
 	}
-	crystallizeHook := func(_ ...any) {
+	// picking up a Crystallize shard (not triggering Crystallize), or triggering Lunar-Crystallize
+	c.Core.Events.Subscribe(event.OnShielded, func(args ...any) {
+		shd, ok := args[0].(shield.Shield)
+		if !ok || shd.Type() != shield.Crystallize {
+			return
+		}
 		restore()
-	}
-	c.Core.Events.Subscribe(event.OnCrystallizeCryo, crystallizeHook, "kachina-c1-crystallize-cryo")
-	c.Core.Events.Subscribe(event.OnCrystallizeElectro, crystallizeHook, "kachina-c1-crystallize-electro")
-	c.Core.Events.Subscribe(event.OnCrystallizeHydro, crystallizeHook, "kachina-c1-crystallize-hydro")
-	c.Core.Events.Subscribe(event.OnCrystallizePyro, crystallizeHook, "kachina-c1-crystallize-pyro")
-	c.Core.Events.Subscribe(event.OnLunarCrystallize, crystallizeHook, "kachina-c1-lunar-crystallize")
+	}, "kachina-c1-shard-pickup")
+	c.Core.Events.Subscribe(event.OnLunarCrystallize, func(_ ...any) { restore() }, "kachina-c1-lunar-crystallize")
 }
 
 func (c *char) initC4() {
@@ -66,7 +67,10 @@ func (c *char) applyC4(index int) {
 		return
 	}
 	enemies := len(c.Core.Combat.EnemiesWithinArea(combat.NewCircleHitOnTarget(c.fieldCenter, nil, 5.2), nil))
-	bonus := []float64{0, 0.08, 0.12, 0.16, 0.20}[min(enemies, 4)]
+	bonus := 0.0
+	if enemies > 0 {
+		bonus = c4[min(enemies, len(c4))-1]
+	}
 	mod := make([]float64, attributes.EndStatType)
 	mod[attributes.DEFP] = bonus
 	c.Core.Player.ByIndex(index).AddStatMod(playercharacter.StatMod{
@@ -124,7 +128,7 @@ func (c *char) triggerC6(target int) {
 	if target != -1 && target != active {
 		return
 	}
-	c.AddStatus(c6IcdKey, 5*60, true)
+	c.AddStatus(c6IcdKey, int(c6[1]*60), true)
 	ai := info.AttackInfo{
 		ActorIndex:     c.Index(),
 		Abil:           "This Time, I've Gotta Win",
@@ -135,7 +139,7 @@ func (c *char) triggerC6(target int) {
 		PoiseDMG:       100,
 		Element:        attributes.Geo,
 		Durability:     25,
-		Mult:           2.0,
+		Mult:           c6[0],
 		UseDef:         true,
 		IgnoreInfusion: true,
 	}
