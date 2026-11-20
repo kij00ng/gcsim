@@ -132,6 +132,12 @@ func (c *char) a4Init() {
 			return
 		}
 
+		// outside of a Wandering Vortex window the effect only applies to Hydro/Cryo DMG, not to
+		// Stellar Swirl reaction DMG (and OnEnemyHit would not consume a stack for it either)
+		if !c.recentWandering() {
+			return
+		}
+
 		if !c.a4StacksCheck(owner) {
 			return
 		}
@@ -166,12 +172,20 @@ func (c *char) a4Init() {
 			if c.recentWandering() {
 				return
 			}
+			if c.a4SameAttack(ae) {
+				ae.Info.FlatDmg += c.a4Last.amt
+				return
+			}
 			if !c.a4StacksCheck(ae.Info.ActorIndex) {
 				return
 			}
 			amt = max(min((c.MaxHP()-40000)*140/1000, 3500), 0)
 		case attacks.AttackTagDirectStellarSwirl:
 			if !c.recentWandering() {
+				return
+			}
+			if c.a4SameAttack(ae) {
+				ae.Info.FlatDmg += c.a4Last.amt
 				return
 			}
 			if !c.a4StacksCheck(ae.Info.ActorIndex) {
@@ -194,8 +208,22 @@ func (c *char) a4Init() {
 		}
 
 		c.a4StacksRemove(ae.Info.ActorIndex)
+		c.a4Last = a4Attack{f: c.Core.F, src: ae.SourceFrame, actor: ae.Info.ActorIndex, abil: ae.Info.Abil, amt: amt}
 		ae.Info.FlatDmg += amt
 	}, a4Key)
+}
+
+// a4Attack identifies one attack landing: the same queued attack hits every opponent in its
+// pattern on the same frame, while separate hits of one ability land on different frames.
+type a4Attack struct {
+	f, src, actor int
+	abil          string
+	amt           float64
+}
+
+func (c *char) a4SameAttack(ae *info.AttackEvent) bool {
+	l := c.a4Last
+	return l.abil != "" && l.f == c.Core.F && l.src == ae.SourceFrame && l.actor == ae.Info.ActorIndex && l.abil == ae.Info.Abil
 }
 
 func (c *char) a4StacksCheck(actor int) bool {

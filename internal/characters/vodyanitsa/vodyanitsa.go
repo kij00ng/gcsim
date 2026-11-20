@@ -16,6 +16,10 @@ type char struct {
 	leadVocal                int
 	chorus                   int
 
+	// the last attack that consumed a Lead Vocal/Chorus stack, so that the same attack hitting
+	// several opponents only consumes one stack (OnEnemyHit is emitted once per opponent hit)
+	a4Last a4Attack
+
 	c1Buff   []float64
 	c2Buff   []float64
 	c4Buff   []float64
