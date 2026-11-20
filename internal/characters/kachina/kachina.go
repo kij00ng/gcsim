@@ -65,6 +65,10 @@ func (c *char) ActionReady(a action.Action, p map[string]int) (bool, action.Fail
 	if a == action.ActionSkill && c.StatusIsActive(twirlyKey) {
 		return true, action.NoFailure
 	}
+	// while riding Turbo Twirly only walk/attack/burst/jump/dismount are possible
+	if c.mounted && (a == action.ActionDash || a == action.ActionCharge) {
+		return false, action.NoFailure
+	}
 	return c.Character.ActionReady(a, p)
 }
 
@@ -84,7 +88,11 @@ func (c *char) startTwirlyWithPoints(points float64, hold bool) {
 	c.AddStatus(twirlyKey, -1, true)
 	c.mounted = hold
 	c.twirlySrc = c.Core.F
-	if !hold {
+	c.Core.Constructs.New(c.newTwirlyConstruct(c.twirlySrc), true)
+	c.mountedDrainTask(c.twirlySrc)
+	if hold {
+		c.absorbShards()
+	} else {
 		c.queueIndependent(c.twirlySrc, 143)
 	}
 }
@@ -94,6 +102,9 @@ func (c *char) endTwirly() {
 		return
 	}
 	c.DeleteStatus(twirlyKey)
+	if c.twirlySrc >= 0 {
+		c.Core.Constructs.Destroy(c.twirlySrc)
+	}
 	c.nightsoulState.ExitBlessing()
 	c.mounted = false
 	c.twirlySrc = -1
@@ -111,7 +122,7 @@ func (c *char) consumeTwirlyPoints(amount float64) {
 
 func (c *char) applyTwirlyFlat(ai *info.AttackInfo) {
 	if c.Base.Ascension >= 4 {
-		ai.FlatDmg += c.TotalDef(false) * 0.2
+		ai.FlatDmg += c.TotalDef(false) * a4
 	}
 }
 

@@ -9,7 +9,9 @@ import (
 	"github.com/genshinsim/gcsim/pkg/core/info"
 )
 
-const burstHitmark = 35
+// ESTIMATE: hitmark from a 60fps recording (~41f to the first damage number, 30fps clip 38±2).
+// Cancel frames below are the PR's values and have not been recounted.
+const burstHitmark = 40
 
 var burstFrames []int
 

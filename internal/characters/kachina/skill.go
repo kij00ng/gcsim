@@ -15,6 +15,7 @@ var (
 	skillRecastFrames []int
 )
 
+// ESTIMATE: mount/dismount (recast) frames are the PR's values and have not been recounted.
 func init() {
 	skillFrames = frames.InitAbilSlice(733)
 	skillFrames[action.ActionAttack] = 56
@@ -65,10 +66,14 @@ func (c *char) recastTwirly() action.Info {
 }
 
 func (c *char) recastTwirlyWithHold(hold bool) action.Info {
+	was := c.mounted
 	if hold {
 		c.mounted = true
 	} else {
 		c.mounted = !c.mounted
+	}
+	if c.mounted != was {
+		c.absorbShards()
 	}
 	if !c.mounted {
 		c.queueIndependent(c.twirlySrc, 30)
