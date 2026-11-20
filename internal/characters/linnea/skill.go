@@ -103,7 +103,10 @@ func (c *char) lumiAttack(src int) {
 	}
 
 	attack := skillPoundAttack
-	if c.StatusIsActive(skillSuperPower) && skillSequence[c.skillHitNum] == skillHeavyAttack {
+	// the heavy hammer needs a Moondrift (Lunar-Crystallize construct) on the field when it is
+	// swung, not only when the sequence advanced (review comment on genshinsim/gcsim#2596, skill.go:106)
+	if c.StatusIsActive(skillSuperPower) && skillSequence[c.skillHitNum] == skillHeavyAttack &&
+		c.Core.Constructs.CountByType(construct.GeoConstructLunarCrystallize) > 0 {
 		attack = skillHeavyAttack
 	}
 

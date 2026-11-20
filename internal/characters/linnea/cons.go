@@ -51,6 +51,15 @@ func (c *char) c1Init() {
 		maxStacks *= c6stacks
 		scaling *= c6scale
 
+		// One Lunar-Crystallize hit emits an event per contributor (and an AoE direct hit one per
+		// opponent): each of them gets the bonus, but the stacks are consumed once per hit
+		// (review comment on genshinsim/gcsim#2596, cons.go:64).
+		hit := c1Hit{f: c.Core.F, src: atk.SourceFrame, dmgSrc: atk.Info.DamageSrc, abil: atk.Info.Abil}
+		if c.c1Last.amt > 0 && c.c1Last.f == hit.f && c.c1Last.src == hit.src && c.c1Last.dmgSrc == hit.dmgSrc && c.c1Last.abil == hit.abil {
+			atk.Info.FlatDmg += c.c1Last.amt
+			return
+		}
+
 		if c.c1Stacks > 0 {
 			def := c.TotalDef(false)
 			stacks := min(c.c1Stacks, maxStacks)
@@ -62,6 +71,8 @@ func (c *char) c1Init() {
 			}
 			atk.Info.FlatDmg += amt
 			c.c1Stacks -= stacks
+			hit.amt = amt
+			c.c1Last = hit
 		}
 	}
 
