@@ -131,8 +131,10 @@ func (c *char) aimSkillHold(p map[string]int) (action.Info, error) {
 		return action.Info{}, errors.New("bullets must be > 0")
 	}
 
+	// C6 instant charge loads all 6 bullets at once, so a rotation written for lower
+	// constellations (e.g. bullets=4) fires 6 instead of failing the whole simulation.
 	if c.StatusIsActive(c6key) && count < 6 {
-		return action.Info{}, errors.New("bullets must be 6 when c6 instant charge is active")
+		count = 6
 	}
 	c.loadSkillHoldBullets()
 
