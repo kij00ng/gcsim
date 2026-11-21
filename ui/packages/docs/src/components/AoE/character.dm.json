@@ -8117,6 +8117,55 @@
       "radius": 1.5
     }
   ],
+  "linnea": [
+    {
+      "ability": "attack",
+      "name": "Arrow",
+      "shape": "Box",
+      "center": "PrimaryTarget",
+      "offset_y": -0.5,
+      "box_x": 0.1,
+      "box_y": 1
+    },
+    {
+      "ability": "aim",
+      "name": "Aim",
+      "note": "hitlag only on weakspot hits (matches aimed.go)",
+      "shape": "Box",
+      "center": "PrimaryTarget",
+      "offset_y": -0.5,
+      "box_x": 0.1,
+      "box_y": 1
+    },
+    {
+      "ability": "skill",
+      "name": "Lumi_Pound",
+      "shape": "Circle",
+      "center": "Self",
+      "radius": 4
+    },
+    {
+      "ability": "skill",
+      "name": "Lumi_Heavy_Overdrive",
+      "shape": "Circle",
+      "center": "Self",
+      "radius": 6
+    },
+    {
+      "ability": "skill",
+      "name": "Lumi_Million_Ton_Crush",
+      "shape": "Circle",
+      "center": "Self",
+      "radius": 6.5
+    },
+    {
+      "ability": "skill",
+      "name": "A1_Shred_Area",
+      "shape": "Circle",
+      "center": "Self",
+      "radius": 10
+    }
+  ],
   "lisa": [
     {
       "ability": "attack",

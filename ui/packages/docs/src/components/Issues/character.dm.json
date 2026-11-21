@@ -20,6 +20,10 @@
   "lauma": [
     "Spirit envoy state jump is not implemented."
   ],
+  "linnea": [
+    "Lumi's hitbox radii are taken from the datamine (ConfigAbility_Avatar_Linnea, Linnea_Partner_AttackSkill_01/02/03).",
+    "Lumi's Million Ton Crush has 0.15s hitlag on the opponent in the datamine (not applied to Linnea, Lumi is a gadget); the Fully-Charged Aimed Shot hitlag only applies on weakspot hits."
+  ],
   "mualani": [
     "Doing Mualani E-> Shark Bite -> Swap will trigger 2 or 3 yelan/xq waves. In game it only does 1. Do Mualani E -> Shark Bite -> Walk -> Swap to workaround this issue."
   ],

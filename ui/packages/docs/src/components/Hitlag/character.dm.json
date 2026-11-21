@@ -2891,6 +2891,24 @@
       "deployable": false
     }
   ],
+  "linnea": [
+    {
+      "ability": "aim",
+      "name": "Aim",
+      "time": 0.12,
+      "scale": 0.01,
+      "defense_halt": false,
+      "deployable": true
+    },
+    {
+      "ability": "skill",
+      "name": "Lumi_Million_Ton_Crush",
+      "time": 0.15,
+      "scale": 0.05,
+      "defense_halt": false,
+      "deployable": true
+    }
+  ],
   "lumineanemo": [
     {
       "ability": "attack",
