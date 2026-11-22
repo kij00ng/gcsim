@@ -185,6 +185,10 @@ func (c *char) windupFrames(prevSlash, curSlash SlashType) int {
 }
 
 func (c *char) ChargeAttack(p map[string]int) (action.Info, error) {
+	if c.saichiIntoSaichi() {
+		c.Core.Log.NewEvent("saichi slash into saichi slash: performing a normal attack instead", glog.LogCharacterEvent, c.Index())
+		return c.Attack(p)
+	}
 	ai := info.AttackInfo{
 		ActorIndex:         c.Index(),
 		AttackTag:          attacks.AttackTagExtra,

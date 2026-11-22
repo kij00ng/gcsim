@@ -184,8 +184,14 @@ func (c *char) NextQueueItemIsValid(k keys.Char, a action.Action, p map[string]i
 		return player.ErrInvalidChargeAction
 	}
 
-	if a == action.ActionCharge && c.slashState == SaichiSlash && c.slashState.Next(c.Tags[strStackKey], c.c6Proc) == SaichiSlash {
-		return fmt.Errorf("%v: Saichi Slash into Saichi Slash is invalid", c.Base.Key.String())
+	// Saichi Slash into Saichi Slash is not possible in game. Instead of aborting the whole simulation (rotations
+	// written for more stacks hit this when stacks run short), ChargeAttack performs a Normal Attack instead.
+	if a == action.ActionCharge && c.saichiIntoSaichi() {
+		return nil
 	}
 	return c.Character.NextQueueItemIsValid(k, a, p)
+}
+
+func (c *char) saichiIntoSaichi() bool {
+	return c.slashState == SaichiSlash && c.slashState.Next(c.Tags[strStackKey], c.c6Proc) == SaichiSlash
 }
