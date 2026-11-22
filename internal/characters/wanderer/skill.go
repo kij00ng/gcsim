@@ -128,10 +128,21 @@ func (c *char) skillEndRoutine() int {
 }
 
 func (c *char) depleteSkydwellerPoints() {
-	if c.StatusIsActive(skillKey) {
-		c.skydwellerPoints -= 1
-		c.Core.Tasks.Add(c.depleteSkydwellerPoints, 6)
+	if !c.StatusIsActive(skillKey) {
+		// the 20s status ran out while Wanderer was idle: end the state so swapping is possible again
+		if c.Core.Player.SwapCD > 20*60 {
+			c.skillEndRoutine()
+		}
+		return
 	}
+	c.skydwellerPoints -= 1
+	// Out of Skydweller Points while idle (e.g. a rotation waiting to swap out): the state ends on its own,
+	// otherwise SwapCD stays at MaxInt16 and the swap waits forever.
+	if c.skydwellerPoints <= 0 && c.Core.Player.Active() == c.Index() && c.Core.Player.CurrentState() == action.Idle {
+		c.skillEndRoutine()
+		return
+	}
+	c.Core.Tasks.Add(c.depleteSkydwellerPoints, 6)
 }
 
 func (c *char) Skill(p map[string]int) (action.Info, error) {
