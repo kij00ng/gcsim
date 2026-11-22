@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"runtime/debug"
+	"strings"
 
 	"github.com/genshinsim/gcsim/pkg/core/action"
 	"github.com/genshinsim/gcsim/pkg/core/event"
@@ -346,6 +347,12 @@ func executeActionPhase(s *Simulation) (stateFn, error) {
 	err := s.C.Player.Exec(q.Action, q.Char, q.Param)
 	if err != nil {
 		// TODO: this check probably doesn't do anything
+		// A plunge queued while not airborne (e.g. a rotation that expected Xianyun's burst, which was skipped for
+		// lack of Energy) is skipped like a no-op instead of aborting the whole simulation.
+		if !errors.Is(err, player.ErrActionNoOp) && strings.Contains(err.Error(), "can only be used while airborne") {
+			s.C.Log.NewEvent("skipping plunge: "+err.Error(), glog.LogActionEvent, s.C.Player.Active())
+			err = player.ErrActionNoOp
+		}
 		if errors.Is(err, player.ErrActionNoOp) {
 			if l := s.popQueue(); l > 0 {
 				// don't go back to queue if there are more actions already queued
