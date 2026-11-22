@@ -28,6 +28,7 @@ type char struct {
 	core         coreState
 	coreSrc      int
 	coreConsumed int // beacons consumed while the current core exists (C4)
+	coreAtkSrc   int
 	genUntil     int // Stellar Jubilee beacon generation end frame
 	genSrc       int
 	a1Stacks     []int
@@ -71,9 +72,19 @@ func (c *char) Condition(fields []string) (any, error) {
 		return c.core == coreOverload, nil
 	case "steady":
 		return c.core == coreSteady, nil
+	case "can_switch":
+		return c.canSwitchCore(), nil
 	default:
 		return c.Character.Condition(fields)
 	}
+}
+
+// ActionReady: skill[change=1] (tap again to switch the core state) works while the cooldown runs.
+func (c *char) ActionReady(a action.Action, p map[string]int) (bool, action.Failure) {
+	if a == action.ActionSkill && p["change"] > 0 && c.canSwitchCore() {
+		return true, action.NoFailure
+	}
+	return c.Character.ActionReady(a, p)
 }
 
 func (c *char) ActionStam(a action.Action, p map[string]int) float64 {

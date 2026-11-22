@@ -1,6 +1,8 @@
 package mitya
 
 import (
+	"errors"
+
 	"github.com/genshinsim/gcsim/internal/frames"
 	"github.com/genshinsim/gcsim/pkg/core/action"
 	"github.com/genshinsim/gcsim/pkg/core/attacks"
@@ -19,6 +21,10 @@ const (
 	particleICDKey  = "mitya-particle-icd"
 	particleCount   = 4 // ESTIMATE
 	particleICDTime = 10 * 60
+	switchWindow    = 6 * 60
+	switchICDKey    = "mitya-core-switch-icd"
+	switchICD       = 90
+	switchFrames    = 2 // switching has no animation
 )
 
 var skillFrames []int
@@ -35,6 +41,12 @@ func init() {
 
 // Skill: tap creates a Detection Core: Steady State, hold (hold=1) creates a Detection Core: Overload.
 func (c *char) Skill(p map[string]int) (action.Info, error) {
+	if p["change"] > 0 {
+		if !c.canSwitchCore() {
+			return action.Info{}, errors.New("mitya: no detection core to switch (6s window, 1.5s cooldown)")
+		}
+		return c.switchCore()
+	}
 	hold := p["hold"] > 0
 	extra := 0
 	ai := info.AttackInfo{
@@ -79,7 +91,7 @@ func (c *char) createCore(state coreState) {
 	}
 	c.Core.Log.NewEvent("mitya creates detection core", glog.LogCharacterEvent, c.Index()).Write("state", int(state))
 	if state == coreSteady {
-		c.coreAttack(src)
+		c.startCoreAttack()
 	}
 	c.Core.Tasks.Add(func() {
 		if c.coreSrc == src {
@@ -106,9 +118,36 @@ func (c *char) removeCore() {
 	c.coreSrc = -1
 }
 
+// canSwitchCore (skill[change=1]): tapping the skill again within 6s of creating a core switches its state (once per 1.5s).
+func (c *char) canSwitchCore() bool {
+	return c.core != coreNone && c.Core.F-c.coreSrc <= switchWindow && !c.StatusIsActive(switchICDKey)
+}
+
+func (c *char) switchCore() (action.Info, error) {
+	c.AddStatus(switchICDKey, switchICD, false)
+	if c.core == coreSteady {
+		c.core = coreOverload
+	} else {
+		c.core = coreSteady
+		c.startCoreAttack()
+	}
+	c.Core.Log.NewEvent("mitya switches detection core", glog.LogCharacterEvent, c.Index()).Write("state", int(c.core))
+	return action.Info{
+		Frames:          func(action.Action) int { return switchFrames },
+		AnimationLength: switchFrames,
+		CanQueueAfter:   switchFrames,
+		State:           action.SkillState,
+	}, nil
+}
+
+func (c *char) startCoreAttack() {
+	c.coreAtkSrc = c.Core.F
+	c.coreAttack(c.coreAtkSrc)
+}
+
 func (c *char) coreAttack(src int) {
 	c.Core.Tasks.Add(func() {
-		if c.coreSrc != src || c.core != coreSteady {
+		if c.coreAtkSrc != src || c.core != coreSteady {
 			return
 		}
 		ai := info.AttackInfo{
