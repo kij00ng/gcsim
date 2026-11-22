@@ -1410,6 +1410,23 @@
         "burst_energy_cost": 70
       }
     },
+    "mitya": {
+      "id": 10000136,
+      "sub_id": 13601,
+      "key": "mitya",
+      "rarity": "QUALITY_ORANGE",
+      "body": "BODY_BOY",
+      "region": "ASSOC_TYPE_SNEZHNAYA_STAR",
+      "element": "Electric",
+      "weapon_class": "WEAPON_CATALYST",
+      "icon_name": "UI_AvatarIcon_Mitya",
+      "skill_details": {
+        "skill": 11362,
+        "burst": 11364,
+        "attack": 11361,
+        "burst_energy_cost": 60
+      }
+    },
     "mona": {
       "id": 10000041,
       "sub_id": 4101,
@@ -1900,6 +1917,23 @@
         "burst": 10695,
         "attack": 10691,
         "burst_energy_cost": 40
+      }
+    },
+    "valeriy": {
+      "id": 10000137,
+      "sub_id": 13701,
+      "key": "valeriy",
+      "rarity": "QUALITY_PURPLE",
+      "body": "BODY_MALE",
+      "region": "ASSOC_TYPE_SNEZHNAYA",
+      "element": "Electric",
+      "weapon_class": "WEAPON_SWORD_ONE_HAND",
+      "icon_name": "UI_AvatarIcon_Valeriy",
+      "skill_details": {
+        "skill": 30602,
+        "burst": 30605,
+        "attack": 30601,
+        "burst_energy_cost": 60
       }
     },
     "varesa": {

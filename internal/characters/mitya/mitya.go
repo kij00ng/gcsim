@@ -1,0 +1,84 @@
+package mitya
+
+import (
+	tmpl "github.com/genshinsim/gcsim/internal/template/character"
+	"github.com/genshinsim/gcsim/pkg/core"
+	"github.com/genshinsim/gcsim/pkg/core/action"
+	"github.com/genshinsim/gcsim/pkg/core/info"
+	"github.com/genshinsim/gcsim/pkg/core/player/character"
+)
+
+// Mitya (7.2, Electro catalyst).
+//
+// Talent values come from the datamine. Frames were measured from the user's own 60fps recordings
+// (see new-characters/미탸_발레리_프레임_측정.md); mechanics the kit text leaves open (Steady core attack
+// interval, Gradient Detonation beacon consumption rate, base beacon duration, particles) are ESTIMATES.
+
+type coreState int
+
+const (
+	coreNone coreState = iota
+	coreSteady
+	coreOverload
+)
+
+type char struct {
+	*tmpl.Character
+	beacons      []int // expiry frames
+	core         coreState
+	coreSrc      int
+	coreConsumed int // beacons consumed while the current core exists (C4)
+	genUntil     int // Stellar Jubilee beacon generation end frame
+	genSrc       int
+	a1Stacks     []int
+	a1Buff       []float64
+	a4Buff       []float64
+	c2Buff       []float64
+}
+
+func NewChar(s *core.Core, w *character.CharWrapper, _ info.CharacterProfile) error {
+	c := char{}
+	c.Character = tmpl.NewWithWrapper(s, w)
+
+	c.EnergyMax = 60
+	c.NormalHitNum = normalHitNum
+	c.SkillCon = 3
+	c.BurstCon = 5
+	c.coreSrc = -1
+	c.genSrc = -1
+
+	w.Character = &c
+	return nil
+}
+
+func (c *char) Init() error {
+	c.stellarInit()
+	c.a1Init()
+	c.a4Init()
+	c.c1Init()
+	c.c2Init()
+	c.c6Init()
+	return nil
+}
+
+func (c *char) Condition(fields []string) (any, error) {
+	switch fields[0] {
+	case "beacons":
+		return c.beaconCount(), nil
+	case "core":
+		return int(c.core), nil
+	case "overload":
+		return c.core == coreOverload, nil
+	case "steady":
+		return c.core == coreSteady, nil
+	default:
+		return c.Character.Condition(fields)
+	}
+}
+
+func (c *char) ActionStam(a action.Action, p map[string]int) float64 {
+	if a == action.ActionCharge && c.detonationReady() {
+		return 0
+	}
+	return c.Character.ActionStam(a, p)
+}

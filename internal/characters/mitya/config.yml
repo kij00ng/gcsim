@@ -1,0 +1,24 @@
+use: pipeline
+kind: character
+name: mitya
+
+talents:
+  - attack:
+      - attack(1-Hit DMG)
+      - attack(2-Hit DMG)
+      - attack(3-Hit DMG)
+  - charge: attack(Charged Attack DMG)
+  - collision: attack(Plunge DMG)
+  - lowPlunge: attack(Low/High Plunge DMG)
+  - highPlunge: attack(Low/High Plunge DMG|1)
+  - detonation: attack(Gradient Detonation DMG)
+  - detonationSSC: attack(Gradient Detonation Stellar-Conduct DMG)
+
+  - skillTap: skill(Tap Skill DMG)
+  - skillHold: skill(Hold Skill DMG)
+  - coreDmg: skill(Steady State Core DMG)
+  - coreConsume: skill(Steady State Core Gradient Beacon Consumption DMG)
+  - coreDetonate: skill(Steady State Core Detonation DMG)
+
+  - burstAtk: burst(Skill DMG)
+  - burstEM: burst(Skill DMG|1)

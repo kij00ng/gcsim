@@ -1,0 +1,101 @@
+package mitya
+
+import (
+	"github.com/genshinsim/gcsim/internal/frames"
+	"github.com/genshinsim/gcsim/pkg/core/action"
+	"github.com/genshinsim/gcsim/pkg/core/attacks"
+	"github.com/genshinsim/gcsim/pkg/core/attributes"
+	"github.com/genshinsim/gcsim/pkg/core/combat"
+	"github.com/genshinsim/gcsim/pkg/core/info"
+)
+
+// Measured: a Charged Attack from neutral lands 52-55f after the press (16 tries).
+// Gradient Detonation: the first hit ~46f and the first beacon hit ~38f later were seen once in a party
+// recording; the per-beacon interval while held (15f) is an ESTIMATE.
+const (
+	chargeHitmark      = 53
+	detonationHitmark  = 46
+	detonationFirstSSC = 38
+	detonationSSCGap   = 15
+	detonationRecovery = 20
+)
+
+var chargeFrames []int
+
+func init() {
+	chargeFrames = frames.InitAbilSlice(72)
+	chargeFrames[action.ActionAttack] = 66
+	chargeFrames[action.ActionSkill] = 62
+	chargeFrames[action.ActionBurst] = 62
+	chargeFrames[action.ActionDash] = 55
+	chargeFrames[action.ActionJump] = 55
+	chargeFrames[action.ActionSwap] = 62
+}
+
+func (c *char) detonationReady() bool {
+	return c.core == coreOverload && c.beaconCount() > 0
+}
+
+func (c *char) ChargeAttack(p map[string]int) (action.Info, error) {
+	if c.detonationReady() {
+		return c.detonation(p)
+	}
+	ai := info.AttackInfo{
+		ActorIndex: c.Index(),
+		Abil:       "Charge Attack",
+		AttackTag:  attacks.AttackTagExtra,
+		ICDTag:     attacks.ICDTagExtraAttack,
+		ICDGroup:   attacks.ICDGroupDefault,
+		StrikeType: attacks.StrikeTypeDefault,
+		Element:    attributes.Electro,
+		Durability: 25,
+		Mult:       charge[c.TalentLvlAttack()],
+	}
+	c.Core.QueueAttack(ai, combat.NewCircleHitOnTarget(c.Core.Combat.PrimaryTarget(), nil, 3), chargeHitmark, chargeHitmark)
+	return action.Info{
+		Frames:          frames.NewAbilFunc(chargeFrames),
+		AnimationLength: chargeFrames[action.InvalidAction],
+		CanQueueAfter:   chargeHitmark,
+		State:           action.ChargeAttackState,
+	}, nil
+}
+
+// detonation: special Charged Attack Gradient Detonation. One Electro hit, then while held one beacon is consumed
+// per tick, each dealing Stellar-Conduct DMG. Param beacons=N stops after N beacons (default: all).
+func (c *char) detonation(p map[string]int) (action.Info, error) {
+	n := c.beaconCount()
+	if v, ok := p["beacons"]; ok && v > 0 && v < n {
+		n = v
+	}
+	ai := info.AttackInfo{
+		ActorIndex: c.Index(),
+		Abil:       "Gradient Detonation",
+		AttackTag:  attacks.AttackTagExtra,
+		ICDTag:     attacks.ICDTagExtraAttack,
+		ICDGroup:   attacks.ICDGroupDefault,
+		StrikeType: attacks.StrikeTypeDefault,
+		Element:    attributes.Electro,
+		Durability: 25,
+		Mult:       detonation[c.TalentLvlAttack()],
+	}
+	ap := combat.NewCircleHitOnTarget(c.Core.Combat.PrimaryTarget(), nil, 4)
+	c.Core.QueueAttack(ai, ap, detonationHitmark, detonationHitmark)
+
+	tl := c.TalentLvlAttack()
+	for i := 0; i < n; i++ {
+		c.QueueCharTask(func() {
+			if !c.takeBeacon() {
+				return
+			}
+			c.sscHit("Gradient Detonation Beacon", detonationSSC[tl], ap, 0)
+		}, detonationHitmark+detonationFirstSSC+i*detonationSSCGap)
+	}
+
+	total := detonationHitmark + detonationFirstSSC + (n-1)*detonationSSCGap + detonationRecovery
+	return action.Info{
+		Frames:          func(action.Action) int { return total },
+		AnimationLength: total,
+		CanQueueAfter:   total,
+		State:           action.ChargeAttackState,
+	}, nil
+}

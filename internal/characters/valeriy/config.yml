@@ -1,0 +1,23 @@
+use: pipeline
+kind: character
+name: valeriy
+
+talents:
+  - attack:
+      - attack(1-Hit DMG)
+      - attack(2-Hit DMG)
+      - attack(3-Hit DMG)
+  - charge: attack(Charged Attack DMG)
+  - mortar: "attack(Direct-Fire Mortar: Point-Blank Bombardment DMG)"
+  - directiveElectro: attack(Electro DMG Bonus)
+  - directiveSSC: attack(Stellar-Conduct DMG Bonus)
+  - collision: attack(Plunge DMG)
+  - lowPlunge: attack(Low/High Plunge DMG)
+  - highPlunge: attack(Low/High Plunge DMG|1)
+
+  - skill: skill(Skill DMG)
+  - shieldPct: skill(Shield DMG Absorption)
+  - shieldFlat: skill(Shield DMG Absorption|1)
+
+  - burst: burst(Skill DMG)
+  - shell: burst(Thunderburst Shell DMG)

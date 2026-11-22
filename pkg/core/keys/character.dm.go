@@ -126,6 +126,7 @@ const (
 	Lyney                         // lyney
 	Mavuika                       // mavuika
 	Mika                          // mika
+	Mitya                         // mitya
 	Mona                          // mona
 	Mualani                       // mualani
 	Nahida                        // nahida
@@ -155,6 +156,7 @@ const (
 	Tartaglia                     // tartaglia
 	Thoma                         // thoma
 	Tighnari                      // tighnari
+	Valeriy                       // valeriy
 	Varesa                        // varesa
 	Varka                         // varka
 	Venti                         // venti
@@ -265,6 +267,7 @@ var _CharNames = [...]string{
 	"lyney",
 	"mavuika",
 	"mika",
+	"mitya",
 	"mona",
 	"mualani",
 	"nahida",
@@ -294,6 +297,7 @@ var _CharNames = [...]string{
 	"tartaglia",
 	"thoma",
 	"tighnari",
+	"valeriy",
 	"varesa",
 	"varka",
 	"venti",
@@ -404,6 +408,7 @@ var _CharValues = [...]Char{
 	Lyney,
 	Mavuika,
 	Mika,
+	Mitya,
 	Mona,
 	Mualani,
 	Nahida,
@@ -433,6 +438,7 @@ var _CharValues = [...]Char{
 	Tartaglia,
 	Thoma,
 	Tighnari,
+	Valeriy,
 	Varesa,
 	Varka,
 	Venti,
