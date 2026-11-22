@@ -114,6 +114,7 @@ const (
 	Layla                         // layla
 	Linnea                        // linnea
 	Lisa                          // lisa
+	Lohen                         // lohen
 	LumineAnemo                   // lumineanemo
 	LumineCryo                    // luminecryo
 	LumineDendro                  // luminedendro
@@ -157,6 +158,7 @@ const (
 	Varesa                        // varesa
 	Varka                         // varka
 	Venti                         // venti
+	Vesna                         // vesna
 	Vodyanitsa                    // vodyanitsa
 	Wanderer                      // wanderer
 	Wriothesley                   // wriothesley
@@ -251,6 +253,7 @@ var _CharNames = [...]string{
 	"layla",
 	"linnea",
 	"lisa",
+	"lohen",
 	"lumineanemo",
 	"luminecryo",
 	"luminedendro",
@@ -294,6 +297,7 @@ var _CharNames = [...]string{
 	"varesa",
 	"varka",
 	"venti",
+	"vesna",
 	"vodyanitsa",
 	"wanderer",
 	"wriothesley",
@@ -388,6 +392,7 @@ var _CharValues = [...]Char{
 	Layla,
 	Linnea,
 	Lisa,
+	Lohen,
 	LumineAnemo,
 	LumineCryo,
 	LumineDendro,
@@ -431,6 +436,7 @@ var _CharValues = [...]Char{
 	Varesa,
 	Varka,
 	Venti,
+	Vesna,
 	Vodyanitsa,
 	Wanderer,
 	Wriothesley,

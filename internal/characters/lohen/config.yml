@@ -1,0 +1,38 @@
+use: pipeline
+kind: character
+name: lohen
+
+combat:
+  icd_tags:
+    - LohenRaid
+
+talents:
+  - attack:
+      - attack(1-Hit DMG)
+      - attack(2-Hit DMG)
+      - - attack(3-Hit DMG)
+        - attack(3-Hit DMG)
+        - attack(3-Hit DMG)
+      - attack(4-Hit DMG)
+      - - attack(5-Hit DMG)
+        - attack(5-Hit DMG|1)
+  - charge: attack(Charged Attack DMG)
+  - collision: attack(Plunge DMG)
+  - lowPlunge: attack(Low/High Plunge DMG)
+  - highPlunge: attack(Low/High Plunge DMG|1)
+
+  - skillAttack:
+      - skill(1-Hit DMG)
+      - skill(2-Hit DMG)
+      - - skill(3-Hit DMG)
+        - skill(3-Hit DMG)
+        - skill(3-Hit DMG)
+      - skill(4-Hit DMG)
+      - - skill(5-Hit DMG)
+        - skill(5-Hit DMG|1)
+  - skillCharge: skill(Charged Attack DMG)
+  - raid: skill(Etched Into Bone and Soul DMG)
+  - raidWill: skill(DMG Increase From Will to Win)
+
+  - burst: burst(Skill DMG)
+  - burstWill: burst(DMG Increase From Will to Win)

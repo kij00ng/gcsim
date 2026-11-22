@@ -1,0 +1,35 @@
+use: pipeline
+kind: character
+name: vesna
+
+combat:
+  icd_tags:
+    - VesnaSword
+
+talents:
+  - attack:
+      - attack(1-Hit DMG)
+      - attack(2-Hit DMG)
+      - - attack(3-Hit DMG)
+        - attack(3-Hit DMG)
+      - attack(4-Hit DMG)
+      - attack(5-Hit DMG)
+      - attack(6-Hit DMG)
+  - charge: attack(Charged Attack DMG)
+  - collision: attack(Plunge DMG)
+  - lowPlunge: attack(Low/High Plunge DMG)
+  - highPlunge: attack(Low/High Plunge DMG|1)
+
+  - skill: skill(Skill DMG)
+  - swordLv1: skill(Windborne Sword Lv. 1 DMG)
+  - swordLv2: skill(Windborne Sword Lv. 2 DMG)
+  - bladeLv2: skill(Windborne Sword Lv. 2 Spirit Blade DMG)
+  - bladeLv3: skill(Windborne Sword Lv. 3 Spirit Blade DMG)
+  - bladeLv3Final: skill(Windborne Sword Lv. 3 Spirit Blade Final Hit DMG)
+  - bladeLv2SSw: skill(Windborne Sword Lv. 2 Spirit Blade Stellar Swirl DMG)
+  - bladeLv3SSw: skill(Windborne Sword Lv. 3 Spirit Blade Stellar Swirl DMG)
+  - bladeLv3FinalSSw: skill(Windborne Sword Lv. 3 Spirit Blade Final Hit Stellar Swirl DMG)
+  - pinion: skill(Wind Pinion DMG)
+
+  - burst: burst(Spirit Blade DMG)
+  - burstSSw: burst(Spirit Blade Stellar Swirl DMG)

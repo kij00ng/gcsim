@@ -56,6 +56,7 @@ const (
 	ICDTagLanyanRingAttack
 	ICDTagLanyanRingAttackMix
 	ICDTagLisaElectro
+	ICDTagLohenRaid
 	ICDTagLyneyEndBoom
 	ICDTagLyneyEndBoomEnhanced
 	ICDTagMavuikaFlamestrider
@@ -92,6 +93,7 @@ const (
 	ICDTagVarkaExtraAttackWind
 	ICDTagVarkaNormalAttackElem
 	ICDTagVarkaNormalAttackWind
+	ICDTagVesnaSword
 	ICDTagWandererA4
 	ICDTagWandererC6
 	ICDTagXilonenSkate
