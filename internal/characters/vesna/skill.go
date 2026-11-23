@@ -36,7 +36,8 @@ func init() {
 	skillFrames[action.ActionJump] = 26
 	skillFrames[action.ActionSwap] = 30
 
-	for i, l := range []int{32, 40, 50} {
+	// Lv3: measured ~75-80f between consecutive Lv3 final hits (YouTube ESEblm9jwuQ, 60fps); Lv1/Lv2 are estimates.
+	for i, l := range []int{32, 40, 77} {
 		swordFrames[i] = frames.InitAbilSlice(l + 6)
 		swordFrames[i][action.ActionAttack] = l
 		swordFrames[i][action.ActionCharge] = l
