@@ -22,8 +22,8 @@ func init() {
 	burstFrames = frames.InitAbilSlice(131)
 	burstFrames[action.ActionAttack] = 127 // 2026-11-29: Q -> N1 127-128f from the cutscene start (3 tries)
 	burstFrames[action.ActionSkill] = 128  // 2026-11-29: skill cooldown shows 140-141f (3 tries), ~12f after the press
-	burstFrames[action.ActionDash] = 120
-	burstFrames[action.ActionJump] = 120
+	burstFrames[action.ActionDash] = 127   // 2026-11-29: stamina wheel 124-128f, she passes behind the enemy ~131f (3 tries)
+	burstFrames[action.ActionJump] = 127
 	burstFrames[action.ActionSwap] = 122 // user recording 2026-11-29: Q -> swap 122-123f from the cutscene start (3 tries)
 	burstFrames[action.ActionWalk] = 119
 }

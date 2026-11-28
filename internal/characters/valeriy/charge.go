@@ -35,11 +35,11 @@ func init() {
 	chargeFrames[action.ActionSwap] = 50
 
 	mortarFrames = frames.InitAbilSlice(95)
-	mortarFrames[action.ActionAttack] = 90
+	mortarFrames[action.ActionAttack] = 62 // 2026-11-29: N1 press 25-29f after the mortar hit (3 tries)
 	mortarFrames[action.ActionSkill] = 70
 	mortarFrames[action.ActionBurst] = 70
-	mortarFrames[action.ActionDash] = 50
-	mortarFrames[action.ActionJump] = 50
+	mortarFrames[action.ActionDash] = 58 // 2026-11-29: dash 22-24f after the mortar hit (2 of 3 tries)
+	mortarFrames[action.ActionJump] = 58
 	mortarFrames[action.ActionSwap] = 66
 }
 

@@ -31,8 +31,8 @@ func init() {
 	skillFrames[action.ActionAttack] = 34
 	skillFrames[action.ActionCharge] = 32
 	skillFrames[action.ActionBurst] = 34
-	skillFrames[action.ActionDash] = 30
-	skillFrames[action.ActionJump] = 30
+	skillFrames[action.ActionDash] = 45 // 2026-11-29: E -> dash 44-45f (3 tries)
+	skillFrames[action.ActionJump] = 45
 	skillFrames[action.ActionSwap] = 36 // 2026-11-29: E -> swap 34-40f (3 tries)
 }
 
