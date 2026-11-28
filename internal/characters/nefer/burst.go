@@ -13,7 +13,7 @@ import (
 
 var (
 	burstFrames   []int
-	burstHitmarks = []int{101, 101 + 44}
+	burstHitmarks = []int{111, 111 + 44} // user recording 2026-11-29: 1st hit ~109f after the cutscene starts (3 tries), 2nd +44-45f
 )
 
 const burstBonusKey = "nefer-burst-veil-bonus"

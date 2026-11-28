@@ -14,8 +14,8 @@ import (
 // Valeriy (7.2, 4-star Electro sword).
 //
 // Talent values come from the datamine. Frames were measured from the user's own 60fps recordings
-// (see new-characters/미탸_발레리_프레임_측정.md). The Thunderburst Shell count/interval and particles are
-// ESTIMATES.
+// (see new-characters/미탸_발레리_프레임_측정.md). The burst slam and Thunderburst Shell timing were measured on
+// 2026-11-29 (shells fall at slightly irregular times; modeled as the average). Particles are ESTIMATES.
 
 const (
 	momentumMax     = 100.0

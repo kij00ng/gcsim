@@ -9,27 +9,28 @@ import (
 	"github.com/genshinsim/gcsim/pkg/core/info"
 )
 
-// Measured: no cutscene; the shield slam flashes ~12f after the press, the shell is fired upward ~40f and he is
-// standing again ~70-78f after the press. Shell count/interval: ESTIMATE of one volley per second for 12s.
+// Measured (user recording 2026-11-29, 3 tries): no cutscene; the shield rises right after the press, the slam
+// lands ~55f after the press and he is standing again ~90f after it. Thunderburst Shells start ~78f after the slam
+// and fall at slightly irregular times: 11-13 shells (avg ~12) spread over ~12.5s, i.e. ~66f apart on average.
 const (
 	burstCD       = 15 * 60
-	burstHitmark  = 15
-	shellStart    = 90
-	shellInterval = 60
+	burstHitmark  = 55
+	shellStart    = burstHitmark + 78
+	shellInterval = 66
 	shellCount    = 12
-	shellDur      = 12 * 60
+	shellDur      = shellCount * shellInterval
 )
 
 var burstFrames []int
 
 func init() {
-	burstFrames = frames.InitAbilSlice(76)
-	burstFrames[action.ActionAttack] = 72
-	burstFrames[action.ActionCharge] = 72
-	burstFrames[action.ActionSkill] = 72
-	burstFrames[action.ActionDash] = 70
-	burstFrames[action.ActionJump] = 70
-	burstFrames[action.ActionSwap] = 70
+	burstFrames = frames.InitAbilSlice(90)
+	burstFrames[action.ActionAttack] = 88
+	burstFrames[action.ActionCharge] = 88
+	burstFrames[action.ActionSkill] = 88
+	burstFrames[action.ActionDash] = 86
+	burstFrames[action.ActionJump] = 86
+	burstFrames[action.ActionSwap] = 86
 }
 
 func (c *char) Burst(p map[string]int) (action.Info, error) {

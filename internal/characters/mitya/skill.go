@@ -15,9 +15,9 @@ import (
 const (
 	skillCD         = 18 * 60
 	skillHitmark    = 32 // measured (tap)
-	skillHoldExtra  = 12 // ESTIMATE
+	skillHoldExtra  = 12 // measured: hold E lands 43f after the press (2 solo tries)
 	coreDur         = 25 * 60
-	coreInterval    = 3 * 60 // Steady State core attack interval, ~3s in the recording
+	coreInterval    = 88 // Steady State core attack interval: 1.46s, 17 hits per 25s core (3 cores, user recording 2026-11-29)
 	particleICDKey  = "mitya-particle-icd"
 	particleCount   = 4 // ESTIMATE
 	particleICDTime = 10 * 60

@@ -12,7 +12,7 @@ import (
 
 const (
 	beaconDurBase  = 6 * 60  // ESTIMATE (A1 raises it to 10s)
-	beaconDurA1    = 10 * 60 //
+	beaconDurA1    = 10 * 60 // measured: burst beacons vanish ~10.3s after the burst hit (Lv90, A1)
 	genInterval    = 90      // 1 beacon every 1.5s
 	genDur         = 3 * 60  // for 3s after a Stellar-Conduct (6s with an Overloaded core, A4)
 	genDurOverload = 6 * 60

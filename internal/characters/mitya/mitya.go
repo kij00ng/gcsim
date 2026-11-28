@@ -11,8 +11,8 @@ import (
 // Mitya (7.2, Electro catalyst).
 //
 // Talent values come from the datamine. Frames were measured from the user's own 60fps recordings
-// (see new-characters/미탸_발레리_프레임_측정.md); mechanics the kit text leaves open (Steady core attack
-// interval, Gradient Detonation beacon consumption rate, base beacon duration, particles) are ESTIMATES.
+// (see new-characters/미탸_발레리_프레임_측정.md). The Steady core interval and the Gradient Detonation beacon
+// rate were measured on 2026-11-29; the base beacon duration (no A1) and particles are still ESTIMATES.
 
 type coreState int
 
