@@ -14,7 +14,7 @@ import (
 
 const (
 	skillCD            = 10 * 60
-	skillHitmark       = 32 // measured
+	skillHitmark       = 25 // measured 2026-11-29: hit number 24-26f after the press (3 tries)
 	skillMomentumDelay = 24
 	shieldDur          = 18 * 60
 	particleICDKey     = "valeriy-particle-icd"
