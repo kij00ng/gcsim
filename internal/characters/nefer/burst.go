@@ -11,56 +11,37 @@ import (
 	"github.com/genshinsim/gcsim/pkg/modifier"
 )
 
-var burstFrames []int
-
-const neferBurstBonusKey = "nefer-burst-veil-bonus"
-
-const (
-	burstHit1 = 104
-	burstHit2 = 149
-	// frames before the burst energy is drained. Not counted yet; 6 is the typical value of other
-	// characters (lauma, nahida, flins, ...). The PR used ConsumeEnergy(60), which is a 1s delay, not
-	// the amount (review comment on genshinsim/gcsim#3045, burst.go:93).
-	burstEnergyDrain = 6
+var (
+	burstFrames   []int
+	burstHitmarks = []int{101, 101 + 44}
 )
 
-const (
-	burstAttackCancelFrame         = 119
-	burstNormalChargeCancelFrame   = 131
-	burstPhantasmChargeCancelFrame = 124
-	burstSkillCancelFrame          = 119
-	burstDashCancelFrame           = 120
-	burstJumpCancelFrame           = 120
-	burstSwapCancelFrame           = 118
-	burstWalkCancelFrame           = 119
-	burstAnimationLength           = 131
-)
+const burstBonusKey = "nefer-burst-veil-bonus"
 
 func init() {
-	burstFrames = frames.InitAbilSlice(burstAnimationLength)
-	burstFrames[action.ActionAttack] = burstAttackCancelFrame
-	burstFrames[action.ActionSkill] = burstSkillCancelFrame
-	burstFrames[action.ActionDash] = burstDashCancelFrame
-	burstFrames[action.ActionJump] = burstJumpCancelFrame
-	burstFrames[action.ActionSwap] = burstSwapCancelFrame
-	burstFrames[action.ActionWalk] = burstWalkCancelFrame
+	burstFrames = frames.InitAbilSlice(131)
+	burstFrames[action.ActionAttack] = 119
+	burstFrames[action.ActionSkill] = 119
+	burstFrames[action.ActionDash] = 120
+	burstFrames[action.ActionJump] = 120
+	burstFrames[action.ActionSwap] = 118
+	burstFrames[action.ActionWalk] = 119
 }
 
 func (c *char) Burst(p map[string]int) (action.Info, error) {
 	stacks := c.consumeVeilStacks()
 	bonus := 0.0
 	if stacks > 0 {
-		bonus = float64(stacks) * burst[4][c.TalentLvlBurst()]
+		bonus = float64(stacks) * veil_bonus[c.TalentLvlBurst()]
 	}
 
 	if bonus > 0 {
 		m := make([]float64, attributes.EndStatType)
 		m[attributes.DmgP] = bonus
 		c.AddAttackMod(character.AttackMod{
-			// must last until hit 2 lands; 90 frames expired before it (review comment on #3045, burst.go:51)
-			Base: modifier.NewBase(neferBurstBonusKey, burstHit2+1),
+			Base: modifier.NewBaseWithHitlag(burstBonusKey, 10*60),
 			Amount: func(atk *info.AttackEvent, t info.Target) []float64 {
-				if atk.Info.Abil != "Sacred Vow: True Eye's Phantasm (Hit 1)" && atk.Info.Abil != "Sacred Vow: True Eye's Phantasm (Hit 2)" {
+				if atk.Info.AttackTag != attacks.AttackTagElementalBurst {
 					return nil
 				}
 				return m
@@ -72,43 +53,40 @@ func (c *char) Burst(p map[string]int) (action.Info, error) {
 		ActorIndex: c.Index(),
 		Abil:       "Sacred Vow: True Eye's Phantasm (Hit 1)",
 		AttackTag:  attacks.AttackTagElementalBurst,
-		ICDTag:     attacks.ICDTagElementalBurst,
+		ICDTag:     attacks.ICDTagNeferElementalBurst,
 		ICDGroup:   attacks.ICDGroupDefault,
 		StrikeType: attacks.StrikeTypeDefault,
 		Element:    attributes.Dendro,
 		Durability: 25,
-		Mult:       burst[0][c.TalentLvlBurst()],
-		FlatDmg:    c.Stat(attributes.EM) * burst[1][c.TalentLvlBurst()],
+		Mult:       vow_1_att[c.TalentLvlBurst()],
+		FlatDmg:    c.Stat(attributes.EM) * vow_1_em[c.TalentLvlBurst()],
 	}
 	ai2 := info.AttackInfo{
 		ActorIndex: c.Index(),
 		Abil:       "Sacred Vow: True Eye's Phantasm (Hit 2)",
 		AttackTag:  attacks.AttackTagElementalBurst,
-		ICDTag:     attacks.ICDTagElementalBurst,
+		ICDTag:     attacks.ICDTagNeferElementalBurst,
 		ICDGroup:   attacks.ICDGroupDefault,
 		StrikeType: attacks.StrikeTypeDefault,
 		Element:    attributes.Dendro,
 		Durability: 25,
-		Mult:       burst[2][c.TalentLvlBurst()],
-		FlatDmg:    c.Stat(attributes.EM) * burst[3][c.TalentLvlBurst()],
+		Mult:       vow_2_att[c.TalentLvlBurst()],
+		FlatDmg:    c.Stat(attributes.EM) * vow_2_em[c.TalentLvlBurst()],
 	}
 
-	ap := combat.NewBoxHit(c.Core.Combat.Player(), c.Core.Combat.PrimaryTarget(), nil, 6, 10)
-	// The burst animation can be cancelled into a swap before the delayed
-	// second hit lands. Keep the hit tasks independent from the animation lock.
-	c.Core.QueueAttack(ai1, ap, burstHit1, burstHit1)
-	c.Core.QueueAttack(ai2, ap, burstHit2, burstHit2)
+	ap := combat.NewCircleHitOnTarget(c.Core.Combat.Player(), nil, 6.5)
+	c.Core.QueueAttack(ai1, ap, burstHitmarks[0], burstHitmarks[0])
+	c.Core.QueueAttack(ai2, ap, burstHitmarks[1], burstHitmarks[1])
 
 	c.SetCD(action.ActionBurst, 15*60)
-	c.ConsumeEnergy(burstEnergyDrain)
+	c.ConsumeEnergy(7)
 
 	return action.Info{
 		Frames: func(next action.Action) int {
 			if next == action.ActionCharge {
 				if c.canTriggerPhantasm() {
-					return burstPhantasmChargeCancelFrame
+					return 124
 				}
-				return burstNormalChargeCancelFrame
 			}
 			return burstFrames[next]
 		},
