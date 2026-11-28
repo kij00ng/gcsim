@@ -11,7 +11,7 @@ import (
 
 // Measured: a Charged Attack from neutral lands 52-55f after the press (16 tries).
 // Gradient Detonation (user recording 2026-11-29, 3 solo tries): the first beacon hit lands 36-39f after the
-// detonation hit, later beacons ~21f apart (20-22f), and she is standing again ~30f after the last beacon.
+// detonation hit, later beacons ~21f apart (20-22f), and he is standing again ~30f after the last beacon.
 // The press -> detonation hit (46f) is still from the earlier party recording.
 const (
 	chargeHitmark      = 53
