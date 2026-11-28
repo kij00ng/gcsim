@@ -28,9 +28,10 @@ func init() {
 	chargeFrames[action.ActionAttack] = 66
 	chargeFrames[action.ActionSkill] = 62
 	chargeFrames[action.ActionBurst] = 62
-	chargeFrames[action.ActionDash] = 55
-	chargeFrames[action.ActionJump] = 55
-	chargeFrames[action.ActionSwap] = 62
+	// Measured 2026-11-29 (3 tries each, from the HUD lock): CA -> dash 38-44f, CA -> swap 45-48f.
+	chargeFrames[action.ActionDash] = 42
+	chargeFrames[action.ActionJump] = 42
+	chargeFrames[action.ActionSwap] = 46
 }
 
 func (c *char) detonationReady() bool {
@@ -56,7 +57,7 @@ func (c *char) ChargeAttack(p map[string]int) (action.Info, error) {
 	return action.Info{
 		Frames:          frames.NewAbilFunc(chargeFrames),
 		AnimationLength: chargeFrames[action.InvalidAction],
-		CanQueueAfter:   chargeHitmark,
+		CanQueueAfter:   chargeFrames[action.ActionDash],
 		State:           action.ChargeAttackState,
 	}, nil
 }

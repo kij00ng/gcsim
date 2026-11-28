@@ -28,9 +28,10 @@ func init() {
 	burstFrames[action.ActionAttack] = 88
 	burstFrames[action.ActionCharge] = 88
 	burstFrames[action.ActionSkill] = 88
-	burstFrames[action.ActionDash] = 86
-	burstFrames[action.ActionJump] = 86
-	burstFrames[action.ActionSwap] = 86
+	// 2026-11-29 (3 tries each): Q -> swap 61-64f, Q -> dash ~66f after the press.
+	burstFrames[action.ActionDash] = 66
+	burstFrames[action.ActionJump] = 66
+	burstFrames[action.ActionSwap] = 62
 }
 
 func (c *char) Burst(p map[string]int) (action.Info, error) {

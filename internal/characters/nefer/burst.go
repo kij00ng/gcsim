@@ -24,7 +24,7 @@ func init() {
 	burstFrames[action.ActionSkill] = 119
 	burstFrames[action.ActionDash] = 120
 	burstFrames[action.ActionJump] = 120
-	burstFrames[action.ActionSwap] = 118
+	burstFrames[action.ActionSwap] = 122 // user recording 2026-11-29: Q -> swap 122-123f from the cutscene start (3 tries)
 	burstFrames[action.ActionWalk] = 119
 }
 

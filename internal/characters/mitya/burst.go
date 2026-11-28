@@ -22,9 +22,10 @@ func init() {
 	burstFrames[action.ActionAttack] = 124
 	burstFrames[action.ActionCharge] = 124
 	burstFrames[action.ActionSkill] = 124
-	burstFrames[action.ActionDash] = 122
-	burstFrames[action.ActionJump] = 122
-	burstFrames[action.ActionSwap] = 122
+	// Measured 2026-11-29 (3 tries each, from the cutscene start): Q -> dash 112-115f, Q -> swap 112-115f.
+	burstFrames[action.ActionDash] = 113
+	burstFrames[action.ActionJump] = 113
+	burstFrames[action.ActionSwap] = 114
 }
 
 func (c *char) Burst(p map[string]int) (action.Info, error) {
@@ -52,7 +53,7 @@ func (c *char) Burst(p map[string]int) (action.Info, error) {
 	return action.Info{
 		Frames:          frames.NewAbilFunc(burstFrames),
 		AnimationLength: burstFrames[action.InvalidAction],
-		CanQueueAfter:   burstFrames[action.ActionSwap],
+		CanQueueAfter:   burstFrames[action.ActionDash],
 		State:           action.BurstState,
 	}, nil
 }

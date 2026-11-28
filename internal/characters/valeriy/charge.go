@@ -13,7 +13,7 @@ import (
 // Measured: the leap-and-slam CA lands ~35f after it starts and he is standing ~24f after that; the mortar lands
 // ~35f after the cannon stance starts and the stance is held ~60f longer.
 const (
-	chargeHitmark  = 35
+	chargeHitmark  = 44 // 2026-11-29: the slam number shows 44f after the CA starts (HUD greys out)
 	mortarHitmark  = 35
 	directiveStack = 15
 	directiveDur   = 18 * 60
@@ -30,8 +30,8 @@ func init() {
 	chargeFrames[action.ActionAttack] = 57
 	chargeFrames[action.ActionSkill] = 50
 	chargeFrames[action.ActionBurst] = 50
-	chargeFrames[action.ActionDash] = 40
-	chargeFrames[action.ActionJump] = 40
+	chargeFrames[action.ActionDash] = 57 // 2026-11-29: CA -> dash 57f (3 tries, HUD lock)
+	chargeFrames[action.ActionJump] = 57
 	chargeFrames[action.ActionSwap] = 50
 
 	mortarFrames = frames.InitAbilSlice(95)

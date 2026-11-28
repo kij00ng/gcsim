@@ -34,9 +34,10 @@ func init() {
 	skillFrames[action.ActionAttack] = 38
 	skillFrames[action.ActionCharge] = 38
 	skillFrames[action.ActionBurst] = 40
-	skillFrames[action.ActionDash] = 30
-	skillFrames[action.ActionJump] = 30
-	skillFrames[action.ActionSwap] = 36
+	// Measured 2026-11-29 (tap, 3 tries each): E -> dash 37-44f, E -> swap 34-36f.
+	skillFrames[action.ActionDash] = 40
+	skillFrames[action.ActionJump] = 40
+	skillFrames[action.ActionSwap] = 35
 }
 
 // Skill: tap creates a Detection Core: Steady State, hold (hold=1) creates a Detection Core: Overload.
@@ -75,7 +76,7 @@ func (c *char) Skill(p map[string]int) (action.Info, error) {
 	return action.Info{
 		Frames:          func(next action.Action) int { return skillFrames[next] + extra },
 		AnimationLength: skillFrames[action.InvalidAction] + extra,
-		CanQueueAfter:   skillFrames[action.ActionDash] + extra,
+		CanQueueAfter:   skillFrames[action.ActionSwap] + extra,
 		State:           action.SkillState,
 	}, nil
 }

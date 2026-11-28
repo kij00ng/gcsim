@@ -29,6 +29,10 @@ func init() {
 		attackFrames[i][action.ActionAttack] = next[i]
 		attackFrames[i][action.ActionCharge] = toCA[i]
 	}
+	// Measured 2026-11-29 (3 tries each): N1 -> dash 22-26f, N1 -> swap 23-29f after the press.
+	attackFrames[0][action.ActionDash] = 24
+	attackFrames[0][action.ActionJump] = 24
+	attackFrames[0][action.ActionSwap] = 26
 }
 
 func (c *char) Attack(p map[string]int) (action.Info, error) {

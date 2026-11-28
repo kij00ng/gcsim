@@ -33,7 +33,7 @@ func init() {
 	skillFrames[action.ActionBurst] = 34
 	skillFrames[action.ActionDash] = 30
 	skillFrames[action.ActionJump] = 30
-	skillFrames[action.ActionSwap] = 32
+	skillFrames[action.ActionSwap] = 36 // 2026-11-29: E -> swap 34-40f (3 tries)
 }
 
 func (c *char) Skill(p map[string]int) (action.Info, error) {
@@ -77,7 +77,7 @@ func (c *char) Skill(p map[string]int) (action.Info, error) {
 	return action.Info{
 		Frames:          frames.NewAbilFunc(skillFrames),
 		AnimationLength: skillFrames[action.InvalidAction],
-		CanQueueAfter:   skillFrames[action.ActionDash],
+		CanQueueAfter:   min(skillFrames[action.ActionDash], skillFrames[action.ActionSwap]),
 		State:           action.SkillState,
 	}, nil
 }

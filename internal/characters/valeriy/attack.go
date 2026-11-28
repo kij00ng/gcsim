@@ -23,12 +23,13 @@ var (
 func init() {
 	attackFrames = make([][]int, normalHitNum)
 	next := []int{23, 40, 32}
-	toCA := []int{31, 30, 35}
+	toCA := []int{21, 30, 35} // N1 -> CA: the HUD greys out 21f after the N1 press (3 tries, 2026-11-29)
 	for i := range attackFrames {
 		attackFrames[i] = frames.InitNormalCancelSlice(attackHitmarks[i], next[i]+8)
 		attackFrames[i][action.ActionAttack] = next[i]
 		attackFrames[i][action.ActionCharge] = toCA[i]
 	}
+	attackFrames[0][action.ActionSwap] = 24 // measured 2026-11-29: N1 -> swap 23-26f (3 tries)
 }
 
 func (c *char) Attack(p map[string]int) (action.Info, error) {
