@@ -15,7 +15,7 @@ import (
 //
 // Talent values come from the datamine. Frames were measured from the user's own 60fps recordings
 // (see new-characters/미탸_발레리_프레임_측정.md). The burst slam and Thunderburst Shell timing were measured on
-// 2026-11-29 (shells fall at slightly irregular times; modeled as the average). Particles are ESTIMATES.
+// 2026-11-29 (shells fall at slightly irregular times; modeled as the average). Particles measured 2026-11-29.
 
 const (
 	momentumMax     = 100.0

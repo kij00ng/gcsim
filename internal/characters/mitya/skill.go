@@ -19,7 +19,7 @@ const (
 	coreDur         = 25 * 60
 	coreInterval    = 88 // Steady State core attack interval: 1.46s, 17 hits per 25s core (3 cores, user recording 2026-11-29)
 	particleICDKey  = "mitya-particle-icd"
-	particleCount   = 4 // ESTIMATE
+	particleCount   = 5 // measured 2026-11-29: burst gauge rise after one short E, 3 tries, ER 138%
 	particleICDTime = 10 * 60
 	switchWindow    = 6 * 60
 	switchICDKey    = "mitya-core-switch-icd"

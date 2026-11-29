@@ -19,7 +19,7 @@ const (
 	shieldDur          = 18 * 60
 	particleICDKey     = "valeriy-particle-icd"
 	particleICDTime    = 6 * 60
-	particleCount      = 3 // ESTIMATE
+	particleCount      = 2 // measured 2026-11-29: burst gauge rise after one skill, 3 tries, ER 100%
 	c2Key              = "valeriy-c2"
 )
 
