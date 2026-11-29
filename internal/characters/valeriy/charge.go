@@ -40,7 +40,7 @@ func init() {
 	mortarFrames[action.ActionBurst] = 70
 	mortarFrames[action.ActionDash] = 58 // 2026-11-29: dash 22-24f after the mortar hit (2 of 3 tries)
 	mortarFrames[action.ActionJump] = 58
-	mortarFrames[action.ActionSwap] = 66
+	mortarFrames[action.ActionSwap] = 61 // 2026-11-29 (09-09-46.mp4): swap 26f after the mortar hit (3 tries)
 }
 
 func (c *char) ChargeAttack(p map[string]int) (action.Info, error) {
