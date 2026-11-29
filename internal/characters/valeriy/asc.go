@@ -69,8 +69,13 @@ func (c *char) a1Init() {
 			atk.Info.ActorIndex != c.Core.Player.Active() {
 			return
 		}
-		amt := min(5, limit-c.a1Gained)
-		c.a1Gained += amt
-		c.addMomentum("creeping-barrage", amt)
+		// the 104 cap at C4 is 80 x the 1.3 gain efficiency, so count what is actually gained
+		mult := 1.0
+		if c.Base.Cons >= 4 {
+			mult = 1.3
+		}
+		gain := min(5*mult, limit-c.a1Gained)
+		c.a1Gained += gain
+		c.addMomentum("creeping-barrage", gain/mult)
 	}, "valeriy-a1")
 }

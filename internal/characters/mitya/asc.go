@@ -11,9 +11,10 @@ const (
 	a1MaxStacks = 4
 )
 
-// A1: beacon duration 10s (beacons.go); CRIT Rate +5% for 15s per beacon created, max 4 stacks.
+// Explosive Reagent (4th ascension passive, game data): beacon duration 10s (beacons.go); CRIT Rate +5% for 15s per
+// beacon created, max 4 stacks. (Kept under the a1 names; the gate is Ascension 4.)
 func (c *char) a1Init() {
-	if c.Base.Ascension < 1 {
+	if c.Base.Ascension < 4 {
 		return
 	}
 	c.a1Buff = make([]float64, attributes.EndStatType)
@@ -37,7 +38,7 @@ func (c *char) a1Init() {
 }
 
 func (c *char) a1OnBeacon() {
-	if c.Base.Ascension < 1 {
+	if c.Base.Ascension < 4 {
 		return
 	}
 	live := c.a1Stacks[:0]
@@ -52,10 +53,11 @@ func (c *char) a1OnBeacon() {
 	}
 }
 
-// A4: with a Steady State core, party members gain 30 EM per beacon Mitya carries. (The Overloaded effect,
-// 6s of beacon generation after a Stellar-Conduct, is in beacons.go.)
+// Baseline Stress Test (1st ascension passive, game data): with a Steady State core, party members gain 30 EM per
+// beacon Mitya carries. (The Overloaded effect, 6s of beacon generation after a Stellar-Conduct, is in beacons.go.)
+// (Kept under the a4 names; the gate is Ascension 1.)
 func (c *char) a4Init() {
-	if c.Base.Ascension < 4 {
+	if c.Base.Ascension < 1 {
 		return
 	}
 	c.a4Buff = make([]float64, attributes.EndStatType)

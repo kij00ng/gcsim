@@ -11,10 +11,10 @@ import (
 )
 
 const (
-	beaconDurBase  = 6 * 60  // ESTIMATE (A1 raises it to 10s)
-	beaconDurA1    = 10 * 60 // measured: burst beacons vanish ~10.3s after the burst hit (Lv90, A1)
+	beaconDurBase  = 6 * 60  // ESTIMATE (the 4th ascension passive raises it to 10s)
+	beaconDurA1    = 10 * 60 // measured: burst beacons vanish ~10.3s after the burst hit (Lv90, Explosive Reagent)
 	genInterval    = 90      // 1 beacon every 1.5s
-	genDur         = 3 * 60  // for 3s after a Stellar-Conduct (6s with an Overloaded core, A4)
+	genDur         = 3 * 60  // for 3s after a Stellar-Conduct (6s with an Overloaded core, 1st ascension passive)
 	genDurOverload = 6 * 60
 )
 
@@ -26,7 +26,7 @@ func (c *char) beaconCap() int {
 }
 
 func (c *char) beaconDur() int {
-	if c.Base.Ascension >= 1 {
+	if c.Base.Ascension >= 4 { // Explosive Reagent
 		return beaconDurA1
 	}
 	return beaconDurBase
@@ -114,7 +114,7 @@ func (c *char) stellarInit() {
 
 	c.Core.Events.Subscribe(event.OnStellarConduct, func(args ...any) {
 		dur := genDur
-		if c.Base.Ascension >= 4 && c.core == coreOverload {
+		if c.Base.Ascension >= 1 && c.core == coreOverload { // Baseline Stress Test
 			dur = genDurOverload
 		}
 		c.genUntil = c.Core.F + dur

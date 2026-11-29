@@ -12,7 +12,7 @@ import (
 //
 // Talent values come from the datamine. Frames were measured from the user's own 60fps recordings
 // (see new-characters/미탸_발레리_프레임_측정.md). The Steady core interval and the Gradient Detonation beacon
-// rate were measured on 2026-11-29; particles were measured the same day. The base beacon duration (no A1) is still an ESTIMATE.
+// rate were measured on 2026-11-29; particles were measured the same day. The base beacon duration (before the 4th ascension passive) is still an ESTIMATE.
 
 type coreState int
 
@@ -44,7 +44,7 @@ func NewChar(s *core.Core, w *character.CharWrapper, _ info.CharacterProfile) er
 	c.EnergyMax = 60
 	c.NormalHitNum = normalHitNum
 	c.SkillCon = 3
-	c.BurstCon = 5
+	c.NormalCon = 5 // C5: Normal Attack +3 (kit text); C3: Skill +3
 	c.coreSrc = -1
 	c.genSrc = -1
 

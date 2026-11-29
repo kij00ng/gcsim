@@ -40,8 +40,8 @@ func NewChar(s *core.Core, w *character.CharWrapper, p info.CharacterProfile) er
 
 	c.EnergyMax = 60
 	c.NormalHitNum = normalHitNum
-	c.SkillCon = 5
-	c.BurstCon = 3
+	c.NormalCon = 3 // C3: Normal Attack +3 (kit text)
+	c.SkillCon = 5  // C5: Skill +3
 
 	w.Character = &c
 	if v, ok := p.Params["momentum"]; ok {
