@@ -151,11 +151,14 @@ func (c *char) coreAttack(src int) {
 		if c.coreAtkSrc != src || c.core != coreSteady {
 			return
 		}
+		// Every core hit applies Electro: in-game the reaction tracker shows 25-26 Stellar-Conduct
+		// reactions from Mitya in 60s with him mostly off-field, about one per core hit. The shared
+		// Elemental Art ICD would allow only every other hit (about 13-15 per 60s).
 		ai := info.AttackInfo{
 			ActorIndex: c.Index(),
 			Abil:       "Steady State Core",
 			AttackTag:  attacks.AttackTagElementalArt,
-			ICDTag:     attacks.ICDTagElementalArt,
+			ICDTag:     attacks.ICDTagNone,
 			ICDGroup:   attacks.ICDGroupDefault,
 			StrikeType: attacks.StrikeTypeDefault,
 			Element:    attributes.Electro,
