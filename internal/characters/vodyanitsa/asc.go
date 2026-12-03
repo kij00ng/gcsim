@@ -60,7 +60,8 @@ func (c *char) recentWandering() bool {
 	}
 
 	for _, g := range c.Core.Combat.Gadgets() {
-		if g.GadgetTyp() == info.GadgetTypWanderingVortex {
+		// the gadget list has empty (nil) slots
+		if g != nil && g.GadgetTyp() == info.GadgetTypWanderingVortex {
 			return true
 		}
 	}
@@ -97,9 +98,14 @@ func (c *char) a1OnSkill(src int) {
 			continue
 		}
 
-		// we assume the last ssw vortex is this one, since there should only be
-		// 1 on the field at a time
-		c.a1LastSswVortex.SetGadgetTyp(info.GadgetTypWanderingVortex)
+		// the Stellar Vortex found on the field becomes a Wandering Vortex (only 1 exists at a time). Use the
+		// gadget itself: a1LastSswVortex is nil when the vortex was created before it was ever recorded,
+		// which crashed the sim (neuvillette/vodyanitsa/furina parties)
+		if v, ok := g.(interface{ SetGadgetTyp(info.GadgetTyp) }); ok {
+			v.SetGadgetTyp(info.GadgetTypWanderingVortex)
+		} else if c.a1LastSswVortex != nil {
+			c.a1LastSswVortex.SetGadgetTyp(info.GadgetTypWanderingVortex)
+		}
 		c.a1ApplyShred()
 	}
 
