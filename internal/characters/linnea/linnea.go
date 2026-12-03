@@ -15,16 +15,6 @@ type char struct {
 	skillSrc       int
 	skillHitNum    int // skill Hit num is used to track the attack sequence when in Super Power form
 	c1Stacks       int
-	c1Last         c1Hit // the last hit that consumed C1 stacks
-}
-
-// c1Hit identifies one hit: every contributor event of one Lunar-Crystallize hit (and every
-// opponent of one AoE hit) shares the frame, source frame, damage source and ability.
-type c1Hit struct {
-	f, src int
-	dmgSrc info.TargetKey
-	abil   string
-	amt    float64
 }
 
 func NewChar(s *core.Core, w *character.CharWrapper, p info.CharacterProfile) error {

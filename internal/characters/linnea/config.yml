@@ -23,9 +23,6 @@ talents:
   - burstTickDef: burst(Continuous Healing|1)
 
 docs:
-  issues:
-    - Lumi's hitbox radii are taken from the datamine (ConfigAbility_Avatar_Linnea, Linnea_Partner_AttackSkill_01/02/03).
-    - Lumi's Million Ton Crush has 0.15s hitlag on the opponent in the datamine (not applied to Linnea, Lumi is a gadget); the Fully-Charged Aimed Shot hitlag only applies on weakspot hits.
   frames:
     - count: https://docs.google.com/spreadsheets/d/1JBfw7ObsV8QXKiOEsrkeTcc36yChs9azBST5514U5uI/
       count_credit: caramielle.
@@ -40,45 +37,13 @@ abilities:
   - name: attack
     params:
       travel: Projectile travel time. Default 10 frames.
-    hitbox:
-      - name: Arrow
-        shape: Box
-        center: PrimaryTarget
-        offset: [0, -0.5]
-        box: [0.1, 1]
 
   - name: aim
     params:
       hold: 0 for Physical Aimed Shot, 1 for Fully-Charged Aimed Shot.
       travel: Projectile travel time. Default 10 frames.
       weakspot: Hit the weakspot with the aimed shot. Default 0 (false), 1 for true.
-    hitbox:
-      - name: Aim
-        shape: Box
-        center: PrimaryTarget
-        offset: [0, -0.5]
-        box: [0.1, 1]
-        note: hitlag only on weakspot hits (matches aimed.go)
-        hitlag: {time: 0.12, scale: 0.01, deployable: true}
 
   - name: skill
     params:
       recast: Recast the skill while its recast window is active.
-    hitbox:
-      - name: Lumi_Pound
-        shape: Circle
-        center: Self
-        radius: 4
-      - name: Lumi_Heavy_Overdrive
-        shape: Circle
-        center: Self
-        radius: 6
-      - name: Lumi_Million_Ton_Crush
-        shape: Circle
-        center: Self
-        radius: 6.5
-        hitlag: {time: 0.15, scale: 0.05, deployable: true}
-      - name: A1_Shred_Area
-        shape: Circle
-        center: Self
-        radius: 10
