@@ -84,6 +84,7 @@ abilities:
   - name: skill
     params:
       counter: Number of counter hits. Default 0. 2 for perfect counter. Does not affect frames.
+      hold: "Witch's Revelation (Polaris): hold for N stacks of power (0.8s each, max 2) without being hit. Each stack reduces the skill CD by 4s and restores 8 Energy on hit (once per 15s). Adds 48f per stack."
     hitbox:
       - name: E-Base
         shape: Circle
