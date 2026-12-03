@@ -32,6 +32,7 @@ func init() {
 	attackFrames[0][action.ActionSwap] = 24 // measured 2026-11-29: N1 -> swap 23-26f (3 tries)
 	attackFrames[0][action.ActionDash] = 33 // 2026-11-29: N1 -> dash 31f, 35f (2 tries)
 	attackFrames[0][action.ActionJump] = 33
+	attackFrames[0][action.InvalidAction] = max(attackFrames[0][action.InvalidAction], 33)
 }
 
 func (c *char) Attack(p map[string]int) (action.Info, error) {

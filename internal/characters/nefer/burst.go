@@ -25,7 +25,7 @@ func init() {
 	burstFrames[action.ActionDash] = 127   // 2026-11-29: stamina wheel 124-128f, she passes behind the enemy ~131f (3 tries)
 	burstFrames[action.ActionJump] = 127
 	burstFrames[action.ActionSwap] = 122 // user recording 2026-11-29: Q -> swap 122-123f from the cutscene start (3 tries)
-	burstFrames[action.ActionWalk] = 119
+	burstFrames[action.ActionWalk] = 122 // not measured; no earlier than the measured Q -> swap (122f)
 }
 
 func (c *char) Burst(p map[string]int) (action.Info, error) {

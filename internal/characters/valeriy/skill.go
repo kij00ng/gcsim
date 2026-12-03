@@ -1,6 +1,8 @@
 package valeriy
 
 import (
+	"slices"
+
 	"github.com/genshinsim/gcsim/internal/frames"
 	"github.com/genshinsim/gcsim/pkg/core/action"
 	"github.com/genshinsim/gcsim/pkg/core/attacks"
@@ -27,7 +29,7 @@ const (
 var skillFrames []int
 
 func init() {
-	skillFrames = frames.InitAbilSlice(42)
+	skillFrames = frames.InitAbilSlice(45) // animation runs at least to the measured E -> dash (45f)
 	skillFrames[action.ActionAttack] = 34
 	skillFrames[action.ActionCharge] = 32
 	skillFrames[action.ActionBurst] = 34
@@ -77,7 +79,7 @@ func (c *char) Skill(p map[string]int) (action.Info, error) {
 	return action.Info{
 		Frames:          frames.NewAbilFunc(skillFrames),
 		AnimationLength: skillFrames[action.InvalidAction],
-		CanQueueAfter:   min(skillFrames[action.ActionDash], skillFrames[action.ActionSwap]),
+		CanQueueAfter:   slices.Min(skillFrames), // earliest cancel (E -> mortar is 32f)
 		State:           action.SkillState,
 	}, nil
 }
