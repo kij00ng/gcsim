@@ -18,9 +18,13 @@ type char struct {
 	skillSnapshot   info.Snapshot
 	// c2 tracking
 	c2stacks int
+
+	// Hexerei: Secret Rite
+	lastSkillF int
+	silvers    []int // Silver Isotoma expiry frames (max 2)
 }
 
-func NewChar(s *core.Core, w *character.CharWrapper, _ info.CharacterProfile) error {
+func NewChar(s *core.Core, w *character.CharWrapper, p info.CharacterProfile) error {
 	c := char{}
 	c.Character = tmpl.NewWithWrapper(s, w)
 
@@ -28,6 +32,14 @@ func NewChar(s *core.Core, w *character.CharWrapper, _ info.CharacterProfile) er
 	c.NormalHitNum = normalHitNum
 	c.SkillCon = 3
 	c.BurstCon = 5
+	c.lastSkillF = -9999
+
+	// Witch's Homework: Beyond the Lesson (Hexerei). On by default, hexerei=0 turns it off.
+	hex, ok := p.Params["hexerei"]
+	if !ok {
+		hex = 1
+	}
+	c.IsHexerei = hex != 0
 
 	w.Character = &c
 
@@ -46,6 +58,8 @@ func (c *char) Condition(fields []string) (any, error) {
 		return c.skillActive, nil
 	case "c2stacks":
 		return c.c2stacks, nil
+	case "silver":
+		return c.silverCount(), nil
 	default:
 		return c.Character.Condition(fields)
 	}

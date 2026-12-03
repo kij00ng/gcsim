@@ -12,6 +12,7 @@ import (
 var burstFrames []int
 
 const (
+	c6FatalKey          = "albedo-c6-fatal"
 	burstHitmark        = 75                 // Initial Hit
 	fatalBlossomHitmark = 145 - burstHitmark // Fatal Blossom, accounting for task queuing
 )
@@ -39,10 +40,23 @@ func (c *char) Burst(p map[string]int) (action.Info, error) {
 
 	c2Count := 0
 	hasC2 := c.Base.Cons >= 2 && c.StatusIsActive(c2key)
+	// C6 (6.2): the burst destroys all Silver Isotomas; each counts as clearing 4 Fatal Reckoning stacks for this
+	// burst and Fatal Blossom DMG is increased by 250% of Albedo's DEF for 20s
+	silverStacks := 0
+	if c.Base.Cons >= 6 && c.hexActive() {
+		if n := c.silverCount(); n > 0 {
+			silverStacks = 4 * n
+			c.silvers = c.silvers[:0]
+			c.AddStatus(c6FatalKey, 20*60, true)
+		}
+	}
 	// C2 damage for initial hit is calculated on burst start
 	if hasC2 {
 		c2Count = c.c2stacks
 		c.c2stacks = 0
+	}
+	c2Count += silverStacks
+	if c2Count > 0 {
 		ai.FlatDmg = c.TotalDef(false) * float64(c2Count) * 0.3
 	}
 
@@ -70,8 +84,12 @@ func (c *char) Burst(p map[string]int) (action.Info, error) {
 		ai.Mult = burstPerBloom[c.TalentLvlBurst()]
 
 		// C2 damage is recalculated once on burstHitmark
-		if hasC2 {
+		ai.FlatDmg = 0
+		if c2Count > 0 {
 			ai.FlatDmg = c.TotalDef(false) * float64(c2Count) * 0.3
+		}
+		if c.StatusIsActive(c6FatalKey) {
+			ai.FlatDmg += 2.5 * c.TotalDef(false)
 		}
 
 		// generate 7 blossoms

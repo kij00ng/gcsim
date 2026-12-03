@@ -3,6 +3,7 @@ package albedo
 import (
 	"github.com/genshinsim/gcsim/pkg/core/attacks"
 	"github.com/genshinsim/gcsim/pkg/core/attributes"
+	"github.com/genshinsim/gcsim/pkg/core/combat"
 	"github.com/genshinsim/gcsim/pkg/core/info"
 	"github.com/genshinsim/gcsim/pkg/core/player/character"
 	"github.com/genshinsim/gcsim/pkg/core/player/shield"
@@ -83,4 +84,25 @@ func (c *char) c6(lastConstruct int) func() {
 		// check again in 0.3s
 		c.Core.Tasks.Add(c.c6(lastConstruct), 18)
 	}
+}
+
+// c2OffField: 3 Fatal Blossoms at 300% DEF (Elemental Burst DMG) near the active character, plus the A4 EM buff.
+func (c *char) c2OffField() {
+	ai := info.AttackInfo{
+		ActorIndex: c.Index(),
+		Abil:       "Fatal Blossom (C2)",
+		AttackTag:  attacks.AttackTagElementalBurst,
+		ICDTag:     attacks.ICDTagElementalBurst,
+		ICDGroup:   attacks.ICDGroupDefault,
+		StrikeType: attacks.StrikeTypeBlunt,
+		PoiseDMG:   30,
+		Element:    attributes.Geo,
+		Durability: 25,
+		Mult:       3.0,
+		UseDef:     true,
+	}
+	for i := range 3 {
+		c.Core.QueueAttack(ai, combat.NewCircleHitOnTarget(c.Core.Combat.PrimaryTarget(), nil, 3), 0, 10+i*5)
+	}
+	c.a4()
 }

@@ -52,7 +52,8 @@ func (c *char) Skill(p map[string]int) (action.Info, error) {
 	skillPos := info.CalcOffsetPoint(c.Core.Combat.Player().Pos(), info.Point{Y: 3}, player.Direction())
 	c.skillArea = combat.NewCircleHitOnTarget(skillPos, nil, 10)
 
-	c.Core.QueueAttackWithSnap(ai, c.bloomSnapshot, combat.NewCircleHitOnTarget(skillPos, nil, 5), skillHitmark)
+	c.lastSkillF = c.Core.F
+	c.Core.QueueAttackWithSnap(ai, c.bloomSnapshot, combat.NewCircleHitOnTarget(skillPos, nil, 5), skillHitmark, c.silverCB)
 
 	// snapshot for ticks
 	ai.Abil = skillAbilTick
@@ -68,6 +69,9 @@ func (c *char) Skill(p map[string]int) (action.Info, error) {
 		c.Core.Constructs.New(c.newConstruct(1800, skillDir, skillPos), true)
 		c.lastConstruct = c.Core.F
 		c.skillActive = true
+		if c.hexActive() {
+			c.hexBuff(solarBuffKey, 0.04, 0.12, false)
+		}
 		// Reset ICD after construct is created
 		c.DeleteStatus(skillICDKey)
 		// add C4 and C6 checks
@@ -107,7 +111,9 @@ func (c *char) skillHook() {
 		trg := args[0].(info.Target)
 		atk := args[1].(*info.AttackEvent)
 		dmg := args[2].(float64)
-		if !c.skillActive {
+		// Hexerei: with no Solar Isotoma, a Silver Isotoma generates Transient Blossoms (it sits next to the opponent)
+		silver := !c.skillActive && c.hexActive() && c.silverCount() > 0
+		if !c.skillActive && !silver {
 			return
 		}
 		if c.StatusIsActive(skillICDKey) {
@@ -121,19 +127,25 @@ func (c *char) skillHook() {
 			return
 		}
 		// don't proc if target hit is outside of the skill area
-		if !trg.IsWithinArea(c.skillArea) {
+		if !silver && !trg.IsWithinArea(c.skillArea) {
 			return
 		}
 
 		// this ICD is most likely tied to the construct, so it's not hitlag extendable
 		c.AddStatus(skillICDKey, 120, false) // proc every 2s
 
+		bloom := c.skillAttackInfo
+		// A1 (6.2): with a Silver Isotoma on the field, Transient Blossom DMG +240% of Albedo's DEF
+		if c.Base.Ascension >= 1 && c.silverCount() > 0 {
+			bloom.FlatDmg += 2.4 * c.TotalDef(false)
+		}
 		c.Core.QueueAttackWithSnap(
-			c.skillAttackInfo,
+			bloom,
 			c.skillSnapshot,
 			combat.NewCircleHitOnTarget(trg, nil, 3.4),
 			1,
 			c.particleCB,
+			c.silverCB,
 		)
 
 		// c1: skill tick regen 1.2 energy
@@ -151,6 +163,13 @@ func (c *char) skillHook() {
 			c.c2stacks++
 			if c.c2stacks > 4 {
 				c.c2stacks = 4
+			}
+			// C2 (6.2): off-field at 4 stacks, all are consumed for 3 Fatal Blossoms near the active character
+			// (300% DEF each, Elemental Burst DMG) and the A4 EM buff
+			if c.c2stacks == 4 && c.Core.Player.Active() != c.Index() {
+				c.c2stacks = 0
+				c.DeleteStatus(c2key)
+				c.c2OffField()
 			}
 		}
 	}, "albedo-skill")
