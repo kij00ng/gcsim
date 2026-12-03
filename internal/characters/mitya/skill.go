@@ -1,7 +1,6 @@
 package mitya
 
 import (
-	"errors"
 
 	"github.com/genshinsim/gcsim/internal/frames"
 	"github.com/genshinsim/gcsim/pkg/core/action"
@@ -44,7 +43,14 @@ func init() {
 func (c *char) Skill(p map[string]int) (action.Info, error) {
 	if p["change"] > 0 {
 		if !c.canSwitchCore() {
-			return action.Info{}, errors.New("mitya: no detection core to switch (6s window, 1.5s cooldown)")
+			// the window closed (6s) or the switch is on its 1.5s cooldown: nothing happens
+			c.Core.Log.NewEvent("mitya core switch missed", glog.LogCharacterEvent, c.Index())
+			return action.Info{
+				Frames:          func(action.Action) int { return 1 },
+				AnimationLength: 1,
+				CanQueueAfter:   1,
+				State:           action.Idle,
+			}, nil
 		}
 		return c.switchCore()
 	}

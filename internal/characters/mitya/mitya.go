@@ -74,6 +74,8 @@ func (c *char) Condition(fields []string) (any, error) {
 		return c.core == coreSteady, nil
 	case "can_switch":
 		return c.canSwitchCore(), nil
+	case "beacon_cap":
+		return c.beaconCap(), nil
 	default:
 		return c.Character.Condition(fields)
 	}
@@ -81,7 +83,9 @@ func (c *char) Condition(fields []string) (any, error) {
 
 // ActionReady: skill[change=1] (tap again to switch the core state) works while the cooldown runs.
 func (c *char) ActionReady(a action.Action, p map[string]int) (bool, action.Failure) {
-	if a == action.ActionSkill && p["change"] > 0 && c.canSwitchCore() {
+	// A late switch (window closed between the condition check and the press) is a no-op, never a wait for
+	// the 18s cooldown.
+	if a == action.ActionSkill && p["change"] > 0 {
 		return true, action.NoFailure
 	}
 	return c.Character.ActionReady(a, p)

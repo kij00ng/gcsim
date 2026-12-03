@@ -13,7 +13,7 @@ const (
 	discKey          = "vesna-discipline"
 	discDur          = 20 * 60
 	discMax          = 6
-	pinionDelay      = 20
+	pinionDelay      = 25 // measured: Charged Attack press -> essence gained ~53f (hitmark 28 + 25)
 	pinionRadius     = 0.6
 )
 
@@ -49,9 +49,13 @@ func (c *char) blade(abil string, mult, sswMult float64, tag attacks.AttackTag, 
 	}, delay)
 }
 
-// pinionCB: while Armed for Action, each Normal/Charged/Plunging Attack summons a Wind Pinion that performs
-// a Coordinated Attack and restores 5 Sword Essence.
-func (c *char) pinionCB() info.AttackCBFunc {
+// pinionCB: while Armed for Action, each Normal/Charged/Plunging Attack summons Wind Pinions (n of them) that
+// perform a Coordinated Attack and restore Sword Essence when they hit.
+// Measured (YouTube fgOjt-_BLPw, 60fps, essence pips on the skill icon): after a Windborne Sword empties the
+// essence, the next sword becomes usable only after the second Charged Attack, every time (3 repeats), so one
+// Charged Attack restores exactly half a use (15). Guides list the 3rd/6th Normal and Charged/Plunging Attacks
+// as summoning two pinions.
+func (c *char) pinionCB(n int) info.AttackCBFunc {
 	if !c.armed() {
 		return nil
 	}
@@ -61,12 +65,19 @@ func (c *char) pinionCB() info.AttackCBFunc {
 			return
 		}
 		done = true
-		c.summonPinion()
+		for i := 0; i < n; i++ {
+			c.summonPinion()
+		}
 	}
 }
 
 func (c *char) summonPinion() {
-	c.addEssence("wind-pinion", essencePinion)
+	src := c.armedSrc
+	c.Core.Tasks.Add(func() {
+		if c.armed() && c.armedSrc == src {
+			c.addEssence("wind-pinion", essencePinion)
+		}
+	}, pinionDelay)
 	ai := info.AttackInfo{
 		ActorIndex: c.Index(),
 		Abil:       "Wind Pinion",

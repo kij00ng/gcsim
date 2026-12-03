@@ -15,9 +15,12 @@ import (
 
 // Vesna (7.1, Anemo sword).
 //
-// Sword Essence values (E +60, Q +30, pinion +5, max 90, 30 per Windborne Sword) and the Lv3 use cap come
-// from the datamined ability config. All frames are ESTIMATES (no clean frame count exists yet); the
-// rotation shape follows a published rotation guide (fsecvZJ1zOI): Q/E -> Sword Lv1 -> Lv2 -> 2CA -> Lv3.
+// Sword Essence values (E +60, Q +30, max 90, 30 per Windborne Sword) and the Lv3 use cap come from the
+// datamined ability config. A Charged Attack restores 15 (2 Wind Pinions), measured from the essence pips.
+// Skill, sword, Charged Attack and burst frames were measured on 2026-12-03 from a 60fps guide video
+// (YouTube fgOjt-_BLPw: the essence pips on the skill icon mark each sword cast) and checked against a 290k
+// C0R1 rotation (YouTube 8p3kbMzzzxU: 13.0s on field per 19.6s cycle). Normal Attacks and dash/jump/swap
+// cancels are still ESTIMATES. Rotation: E -> Sword Lv1 -> Lv2 -> Q -> Lv3 -> 2CA -> Lv3 -> 2CA -> Lv3.
 
 const (
 	armedKey      = "vesna-armed-for-action"
@@ -26,7 +29,7 @@ const (
 	essenceCost   = 30.0
 	essenceSkill  = 60.0
 	essenceBurst  = 30.0
-	essencePinion = 5.0
+	essencePinion = 7.5 // a Charged Attack summons 2 pinions = 15 essence; see pinionCB
 )
 
 type char struct {
@@ -105,6 +108,11 @@ func (c *char) Condition(fields []string) (any, error) {
 		return c.swordReady(), nil
 	case "sword_level":
 		return min(c.swordUses+1, 3), nil
+	case "lv3_left":
+		if !c.armed() {
+			return 0, nil
+		}
+		return c.lv3Max - c.lv3Uses, nil
 	case "discipline":
 		return c.discStacks(), nil
 	case "radiance":

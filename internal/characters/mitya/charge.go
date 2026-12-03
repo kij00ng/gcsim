@@ -62,12 +62,40 @@ func (c *char) ChargeAttack(p map[string]int) (action.Info, error) {
 	}, nil
 }
 
+// ticksWhileFiring: generation ticks that land between the first and the last beacon hit (each one adds a hit).
+func (c *char) ticksWhileFiring(n int) int {
+	if c.genSrc < 0 || n == 0 {
+		return 0
+	}
+	first := c.Core.F + detonationHitmark + detonationFirstSSC
+	k := (c.Core.F-c.genSrc)/genInterval + 1
+	extra := 0
+	for t := c.genSrc + k*genInterval; t <= c.genUntil; t += genInterval {
+		if t <= first {
+			continue
+		}
+		if t >= first+(n+extra-1)*detonationSSCGap+detonationSSCGap {
+			break
+		}
+		extra++
+	}
+	return extra
+}
+
 // detonation: special Charged Attack Gradient Detonation. One Electro hit, then while held one beacon is consumed
 // per tick, each dealing Stellar-Conduct DMG. Param beacons=N stops after N beacons (default: all).
 func (c *char) detonation(p map[string]int) (action.Info, error) {
 	n := c.beaconCount()
+	limited := false
 	if v, ok := p["beacons"]; ok && v > 0 && v < n {
 		n = v
+		limited = true
+	}
+	// A beacon generated while he is firing is fired too: with 4 beacons at the cap, pressing the Charged
+	// Attack right as the 4th one appears fires 5 (the next 1.5s generation tick lands mid-fire). Guides call
+	// this "5강공" (YouTube zlS4fFs9SYg). Ticks that land before the first beacon is taken are lost at the cap.
+	if !limited {
+		n += c.ticksWhileFiring(n)
 	}
 	ai := info.AttackInfo{
 		ActorIndex: c.Index(),

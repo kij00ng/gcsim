@@ -27,17 +27,20 @@ var (
 )
 
 func init() {
-	skillFrames = frames.InitAbilSlice(42)
-	skillFrames[action.ActionAttack] = 30
-	skillFrames[action.ActionCharge] = 30
-	skillFrames[action.ActionSkill] = 30
-	skillFrames[action.ActionBurst] = 32
-	skillFrames[action.ActionDash] = 26
-	skillFrames[action.ActionJump] = 26
-	skillFrames[action.ActionSwap] = 30
+	// The Art of Victory -> Windborne Sword Lv1: measured 37f (YouTube fgOjt-_BLPw, 60fps, 2 tries).
+	skillFrames = frames.InitAbilSlice(44)
+	skillFrames[action.ActionAttack] = 37
+	skillFrames[action.ActionCharge] = 37
+	skillFrames[action.ActionSkill] = 37
+	skillFrames[action.ActionBurst] = 39
+	skillFrames[action.ActionDash] = 33
+	skillFrames[action.ActionJump] = 33
+	skillFrames[action.ActionSwap] = 37
 
-	// Lv3: measured ~75-80f between consecutive Lv3 final hits (YouTube ESEblm9jwuQ, 60fps); Lv1/Lv2 are estimates.
-	for i, l := range []int{32, 40, 77} {
+	// Windborne Sword -> next action, measured (YouTube fgOjt-_BLPw, 60fps, sword cast = essence pip drop):
+	// Lv1 -> Lv2 32f (2 tries); Lv2 -> Charged/Burst 68-74f (2 tries); Lv3 -> Charged 80-90f (3 tries).
+	// Dash/jump/swap: estimates.
+	for i, l := range []int{32, 68, 84} {
 		swordFrames[i] = frames.InitAbilSlice(l + 6)
 		swordFrames[i][action.ActionAttack] = l
 		swordFrames[i][action.ActionCharge] = l

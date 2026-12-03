@@ -9,21 +9,23 @@ import (
 	"github.com/genshinsim/gcsim/pkg/core/info"
 )
 
-// ESTIMATES: single stomp.
+// Measured (YouTube fgOjt-_BLPw, 60fps, 7 Charged Attacks): press -> next Charged Attack 58-74f (median ~64),
+// damage number ~28f after the press. Charged -> skill is gated by the pinions' essence (~53f), so the skill
+// cancel itself is not visible; 36 is an estimate below that. Dash/jump/swap: estimates.
 var (
 	chargeFrames  []int
-	chargeHitmark = 20
+	chargeHitmark = 28
 )
 
 func init() {
-	chargeFrames = frames.InitAbilSlice(45)
-	chargeFrames[action.ActionAttack] = 40
-	chargeFrames[action.ActionCharge] = 40
-	chargeFrames[action.ActionSkill] = 34
-	chargeFrames[action.ActionBurst] = 34
-	chargeFrames[action.ActionDash] = 24
-	chargeFrames[action.ActionJump] = 24
-	chargeFrames[action.ActionSwap] = 34
+	chargeFrames = frames.InitAbilSlice(66)
+	chargeFrames[action.ActionAttack] = 64
+	chargeFrames[action.ActionCharge] = 64
+	chargeFrames[action.ActionSkill] = 36
+	chargeFrames[action.ActionBurst] = 36
+	chargeFrames[action.ActionDash] = 32
+	chargeFrames[action.ActionJump] = 32
+	chargeFrames[action.ActionSwap] = 40
 }
 
 func (c *char) ChargeAttack(p map[string]int) (action.Info, error) {
@@ -42,7 +44,7 @@ func (c *char) ChargeAttack(p map[string]int) (action.Info, error) {
 		ai.Element = attributes.Anemo
 		ai.IgnoreInfusion = true
 	}
-	pcb := c.pinionCB()
+	pcb := c.pinionCB(2)
 	ap := combat.NewCircleHitOnTarget(c.Core.Combat.Player(), info.Point{Y: 1}, 3)
 	c.QueueCharTask(func() { c.Core.QueueAttack(ai, ap, 0, 0, pcb) }, chargeHitmark)
 

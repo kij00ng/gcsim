@@ -37,7 +37,11 @@ func (c *char) Attack(p map[string]int) (action.Info, error) {
 	}
 	n := c.NormalCounter
 	armed := c.armed()
-	pcb := c.pinionCB()
+	np := 1
+	if n == 2 || n == 5 {
+		np = 2
+	}
+	pcb := c.pinionCB(np)
 	for i, mult := range attack[n] {
 		ai := info.AttackInfo{
 			ActorIndex: c.Index(),

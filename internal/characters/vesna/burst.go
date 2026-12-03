@@ -8,19 +8,21 @@ import (
 
 const (
 	burstCD      = 15 * 60
-	burstHitmark = 105
+	burstHitmark = 72 // measured: Q press -> Sword Essence gained 72f (YouTube fgOjt-_BLPw)
 )
 
-// ESTIMATES: cutscene of ~1.3s in the rotation guide.
+// Measured: Q press -> next Windborne Sword 102f (YouTube fgOjt-_BLPw, 60fps); the HUD is hidden for ~90f
+// during the cutscene (YouTube 8p3kbMzzzxU). Dash/jump/swap: estimates just below that.
 var burstFrames []int
 
 func init() {
-	burstFrames = frames.InitAbilSlice(112)
-	burstFrames[action.ActionAttack] = 110
-	burstFrames[action.ActionSkill] = 110
-	burstFrames[action.ActionDash] = 108
-	burstFrames[action.ActionJump] = 108
-	burstFrames[action.ActionSwap] = 108
+	burstFrames = frames.InitAbilSlice(102)
+	burstFrames[action.ActionAttack] = 100
+	burstFrames[action.ActionCharge] = 100
+	burstFrames[action.ActionSkill] = 100
+	burstFrames[action.ActionDash] = 98
+	burstFrames[action.ActionJump] = 98
+	burstFrames[action.ActionSwap] = 98
 }
 
 func (c *char) Burst(p map[string]int) (action.Info, error) {
