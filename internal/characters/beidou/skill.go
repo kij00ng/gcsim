@@ -10,6 +10,7 @@ import (
 	"github.com/genshinsim/gcsim/pkg/core/combat"
 	"github.com/genshinsim/gcsim/pkg/core/info"
 	"github.com/genshinsim/gcsim/pkg/core/player/shield"
+	"github.com/genshinsim/gcsim/pkg/reactable"
 )
 
 var (
@@ -34,6 +35,14 @@ func init() {
 func (c *char) Skill(p map[string]int) (action.Info, error) {
 	// 0 for base dmg, 1 for 1x bonus, 2 for max bonus
 	counter := p["counter"]
+	// Polaris (Witch's Revelation): holding the skill gains 1 stack of power every 0.8s even when not hit.
+	// hold=N holds for N stacks (max 2); the release is delayed by 0.8s per stack.
+	hold := 0
+	if c.revelation && p["hold"] > 0 {
+		hold = min(p["hold"], 2)
+		counter = max(counter, hold)
+	}
+	extra := hold * polarisStackFrames
 	if counter >= 2 {
 		counter = 2
 		c.a4()
@@ -60,9 +69,10 @@ func (c *char) Skill(p map[string]int) (action.Info, error) {
 	c.Core.QueueAttack(
 		ai,
 		combat.NewCircleHitOnTarget(c.Core.Combat.Player(), nil, skillRadius[counter]),
-		skillHitmark,
-		skillHitmark,
+		skillHitmark+extra,
+		skillHitmark+extra,
 		c.makeParticleCB(counter),
+		c.polarisCB(hold),
 	)
 
 	// add shield
@@ -74,17 +84,45 @@ func (c *char) Skill(p map[string]int) (action.Info, error) {
 		Name:       "Tidecaller (Shield)",
 		HP:         shieldPer[c.TalentLvlSkill()]*c.MaxHP() + shieldBase[c.TalentLvlSkill()],
 		Ele:        attributes.Electro,
-		Expires:    c.Core.F + skillHitmark, // last until hitmark
+		Expires:    c.Core.F + skillHitmark + extra, // last until hitmark
 	})
 
-	c.SetCDWithDelay(action.ActionSkill, 450, 4)
+	c.SetCDWithDelay(action.ActionSkill, 450, 4+extra)
 
 	return action.Info{
-		Frames:          frames.NewAbilFunc(skillFrames),
-		AnimationLength: skillFrames[action.InvalidAction],
-		CanQueueAfter:   skillFrames[action.ActionDash], // earliest cancel
+		Frames:          func(next action.Action) int { return skillFrames[next] + extra },
+		AnimationLength: skillFrames[action.InvalidAction] + extra,
+		CanQueueAfter:   skillFrames[action.ActionDash] + extra, // earliest cancel
 		State:           action.SkillState,
 	}, nil
+}
+
+const (
+	polarisStackFrames = 48 // 0.8s
+	polarisICDKey      = "beidou-polaris-icd"
+)
+
+// polarisCB: a held Tidecaller that hits reduces its CD by 4s and restores 8 Energy per stack of power,
+// once every 15s (Witch's Revelation: Polaris).
+func (c *char) polarisCB(stacks int) info.AttackCBFunc {
+	if stacks <= 0 {
+		return nil
+	}
+	done := false
+	return func(a info.AttackCB) {
+		if done || a.Target.Type() != info.TargettableEnemy || c.StatusIsActive(polarisICDKey) {
+			return
+		}
+		done = true
+		c.AddStatus(polarisICDKey, 15*60, true)
+		c.ReduceActionCooldown(action.ActionSkill, 4*60*stacks)
+		c.AddEnergy("beidou-polaris", 8*float64(stacks))
+	}
+}
+
+// isRadianceSSC: Witch's Revelation: inside a Polestar Field Beidou enters Radiance: Stellar-Conduct.
+func (c *char) isRadianceSSC() bool {
+	return c.revelation && c.StatusIsActive(reactable.PolestarFieldKey)
 }
 
 func (c *char) makeParticleCB(counter int) info.AttackCBFunc {

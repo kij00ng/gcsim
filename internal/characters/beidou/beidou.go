@@ -15,10 +15,11 @@ func init() {
 
 type char struct {
 	*tmpl.Character
-	burstAtk *info.AttackEvent
+	burstAtk   *info.AttackEvent
+	revelation bool
 }
 
-func NewChar(s *core.Core, w *character.CharWrapper, _ info.CharacterProfile) error {
+func NewChar(s *core.Core, w *character.CharWrapper, p info.CharacterProfile) error {
 	c := char{}
 	c.Character = tmpl.NewWithWrapper(s, w)
 
@@ -26,6 +27,13 @@ func NewChar(s *core.Core, w *character.CharWrapper, _ info.CharacterProfile) er
 	c.NormalHitNum = normalHitNum
 	c.SkillCon = 3
 	c.BurstCon = 5
+
+	// Witch's Revelation (6.7): on by default, revelation=0 turns it off
+	revelation, ok := p.Params["revelation"]
+	if !ok {
+		revelation = 1
+	}
+	c.revelation = revelation > 0
 
 	w.Character = &c
 

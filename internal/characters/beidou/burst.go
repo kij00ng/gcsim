@@ -9,6 +9,7 @@ import (
 	"github.com/genshinsim/gcsim/pkg/core/event"
 	"github.com/genshinsim/gcsim/pkg/core/glog"
 	"github.com/genshinsim/gcsim/pkg/core/info"
+	"github.com/genshinsim/gcsim/pkg/core/player/character"
 	"github.com/genshinsim/gcsim/pkg/core/player/shield"
 	"github.com/genshinsim/gcsim/pkg/modifier"
 )
@@ -87,15 +88,33 @@ func (c *char) Burst(p map[string]int) (action.Info, error) {
 	}
 
 	// apply after hitmark
+	// C6 Radiance: Stellar-Conduct (Witch's Revelation): also -15% Cryo RES and +200 EM for the active character.
 	if c.Base.Cons >= 6 {
+		emBuff := make([]float64, attributes.EndStatType)
+		emBuff[attributes.EM] = 200
 		for i := 30; i <= dur; i += 30 {
 			c.Core.Tasks.Add(func() {
+				radiance := c.isRadianceSSC()
 				enemies := c.Core.Combat.EnemiesWithinArea(combat.NewCircleHitOnTarget(c.Core.Combat.Player(), nil, 5), nil)
 				for _, v := range enemies {
 					v.AddResistMod(info.ResistMod{
 						Base:  modifier.NewBaseWithHitlag("beidouc6", 90),
 						Ele:   attributes.Electro,
 						Value: -0.15,
+					})
+					if radiance {
+						v.AddResistMod(info.ResistMod{
+							Base:  modifier.NewBaseWithHitlag("beidouc6-cryo", 90),
+							Ele:   attributes.Cryo,
+							Value: -0.15,
+						})
+					}
+				}
+				if radiance {
+					c.Core.Player.ActiveChar().AddStatMod(character.StatMod{
+						Base:         modifier.NewBaseWithHitlag("beidouc6-em", 90),
+						AffectedStat: attributes.EM,
+						Amount:       func() []float64 { return emBuff },
 					})
 				}
 			}, i)
