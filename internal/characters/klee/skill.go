@@ -134,6 +134,7 @@ func (c *char) Skill(p map[string]int) (action.Info, error) {
 				bounceHitmarks[i]-cooldownDelay,
 				c.makeA1CB(),
 				particleCB,
+				c.badgeCB(badgeSkKey),
 			)
 		}
 		for i := range mineAttacks {
@@ -146,6 +147,7 @@ func (c *char) Skill(p map[string]int) (action.Info, error) {
 			)
 		}
 		c.c1(bounceHitmarks[0] - cooldownDelay)
+		c.addSpark("skill")
 		c.SetCD(action.ActionSkill, 1200)
 	}, cooldownDelay)
 	return actionInfo, nil

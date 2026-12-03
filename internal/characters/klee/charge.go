@@ -58,11 +58,21 @@ func (c *char) ChargeAttack(p map[string]int) (action.Info, error) {
 
 	c.Core.Tasks.Add(func() {
 		// apply and clear spark
-		snap := c.Snapshot(&ai)
-		if c.StatusIsActive(a1SparkKey) {
+		if c.useSpark() {
+			ai.Abil = "Boom-Boom Strike"
+			ai.Mult *= c.boomFactor()
+			snap := c.Snapshot(&ai)
 			snap.Stats[attributes.DmgP] += .50
-			c.DeleteStatus(a1SparkKey)
+			c.Core.QueueAttackWithSnap(
+				ai,
+				snap,
+				combat.NewCircleHit(c.Core.Combat.Player(), c.Core.Combat.PrimaryTarget(), nil, 3),
+				(chargeHitmark-chargeSnapshot)+travel,
+				c.makeA4CB(),
+			)
+			return
 		}
+		snap := c.Snapshot(&ai)
 
 		c.Core.QueueAttackWithSnap(
 			ai,

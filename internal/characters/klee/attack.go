@@ -114,8 +114,19 @@ func (c *char) Attack(p map[string]int) (action.Info, error) {
 			0,
 			travel,
 			c.makeA1CB(),
+			c.badgeCB(badgeNAKey),
 		)
 		c.c1(travel)
+		// Hexerei: Secret Rite: holding a spark, the 3rd Normal Attack consumes 1 for an additional Boom-Boom Strike.
+		// C6 Hexerei: during Sparks 'n' Splash the 1st and 2nd have a 40% chance to do the same.
+		if c.hexActive() && c.Base.Ascension >= 1 {
+			n := ai.Abil[len(ai.Abil)-1]
+			if n == '2' || (c.Base.Cons >= 6 && c.Core.Status.Duration("kleeq") > 0 && c.Core.Rand.Float64() < 0.4) {
+				if c.useSpark() {
+					c.extraBoomStrike(travel)
+				}
+			}
+		}
 		done = true
 	}
 

@@ -5,6 +5,7 @@ import (
 	"github.com/genshinsim/gcsim/pkg/core/attributes"
 	"github.com/genshinsim/gcsim/pkg/core/combat"
 	"github.com/genshinsim/gcsim/pkg/core/info"
+	"github.com/genshinsim/gcsim/pkg/core/player/character"
 	"github.com/genshinsim/gcsim/pkg/enemy"
 	"github.com/genshinsim/gcsim/pkg/modifier"
 )
@@ -36,6 +37,16 @@ func (c *char) c1(delay int) {
 	}
 	// TODO: should center on target hit by attack that triggered c1
 	c.Core.QueueAttack(ai, combat.NewCircleHitOnTarget(c.Core.Combat.PrimaryTarget(), nil, 1.5), 0, delay)
+	// 6.2: for 12s after triggering, Klee's ATK is increased by 60%
+	c.Core.Tasks.Add(func() {
+		m := make([]float64, attributes.EndStatType)
+		m[attributes.ATKP] = .6
+		c.AddStatMod(character.StatMod{
+			Base:         modifier.NewBaseWithHitlag("klee-c1-atk", 12*60),
+			AffectedStat: attributes.ATKP,
+			Amount:       func() []float64 { return m },
+		})
+	}, delay)
 }
 
 func (c *char) c2(a info.AttackCB) {
