@@ -11,8 +11,10 @@ import (
 
 type Traveler struct {
 	*tmpl.Character
-	a4Bonus float64
-	gender  int
+	trueMoon      *common.TrueMoon
+	tideboundHeal bool
+	a4Bonus       float64
+	gender        int
 }
 
 func NewTraveler(s *core.Core, w *character.CharWrapper, p info.CharacterProfile, gender int) (*Traveler, error) {
@@ -29,10 +31,12 @@ func NewTraveler(s *core.Core, w *character.CharWrapper, p info.CharacterProfile
 	c.NormalHitNum = normalHitNum
 
 	common.TravelerStoryBuffs(w, p)
+	c.trueMoon = common.NewTrueMoon(s, w, p, "travelerhydro-tidebound", 3, 3)
 	return &c, nil
 }
 
 func (c *Traveler) Init() error {
+	c.trueMoonInit()
 	return nil
 }
 

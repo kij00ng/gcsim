@@ -12,6 +12,7 @@ import (
 
 type Traveler struct {
 	*tmpl.Character
+	trueMoon              *common.TrueMoon
 	nightsoulState        *nightsoul.State
 	nightsoulSrc          int
 	gender                int
@@ -31,6 +32,7 @@ func NewTraveler(s *core.Core, w *character.CharWrapper, p info.CharacterProfile
 	c.NormalHitNum = 5
 
 	common.TravelerStoryBuffs(w, p)
+	c.trueMoon = common.NewTrueMoon(s, w, p, "travelerpyro-inferno", 2, 2)
 
 	c.nightsoulState = nightsoul.New(s, w)
 	c.nightsoulState.MaxPoints = 80
@@ -40,6 +42,7 @@ func NewTraveler(s *core.Core, w *character.CharWrapper, p info.CharacterProfile
 }
 
 func (c *Traveler) Init() error {
+	c.trueMoonInit()
 	c.scorchingThresholdOnDamage()
 	c.a4Init()
 	c.c1Init()

@@ -11,6 +11,7 @@ import (
 
 type Traveler struct {
 	*tmpl.Character
+	trueMoon                   *common.TrueMoon
 	burstPos                   info.Point
 	burstRadius                float64
 	burstOverflowingLotuslight int
@@ -32,10 +33,12 @@ func NewTraveler(s *core.Core, w *character.CharWrapper, p info.CharacterProfile
 	c.NormalHitNum = normalHitNum
 
 	common.TravelerStoryBuffs(w, p)
+	c.trueMoon = common.NewTrueMoon(s, w, p, "travelerdendro-verdessence", 3, 3)
 	return &c, nil
 }
 
 func (c *Traveler) Init() error {
+	c.trueMoonInit()
 	c.a1Init()
 	c.a4Init()
 

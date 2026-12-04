@@ -3,6 +3,7 @@ package pyro
 import (
 	"fmt"
 
+	"github.com/genshinsim/gcsim/internal/characters/traveler/common"
 	"github.com/genshinsim/gcsim/internal/frames"
 	"github.com/genshinsim/gcsim/pkg/core/action"
 	"github.com/genshinsim/gcsim/pkg/core/attacks"
@@ -56,14 +57,23 @@ func (c *Traveler) ChargeAttack(p map[string]int) (action.Info, error) {
 		}
 	}
 
+	special := c.trueMoon.Consume(chargeHitmarks[c.gender][0])
+	var cbs []info.AttackCBFunc
+
 	for i, mult := range charge[c.gender] {
 		ai.Mult = mult[c.TalentLvlAttack()]
 		ai.Abil = fmt.Sprintf("Charge %v", i)
+		ap := combat.NewCircleHitOnTarget(c.Core.Combat.Player(), nil, 2.2)
+		if special > 0 {
+			common.EnhanceCA(c.Core, &ai, &ap, attributes.Pyro, 2.0, "Inferno")
+			ai.AdditionalTags = []attacks.AttackTag{attacks.AttackTagNightsoul}
+		}
 		c.Core.QueueAttack(
 			ai,
-			combat.NewCircleHitOnTarget(c.Core.Combat.Player(), nil, 2.2),
+			ap,
 			chargeHitmarks[c.gender][i],
 			chargeHitmarks[c.gender][i],
+			cbs...,
 		)
 	}
 

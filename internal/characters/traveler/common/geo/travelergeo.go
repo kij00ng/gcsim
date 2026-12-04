@@ -11,6 +11,7 @@ import (
 
 type Traveler struct {
 	*tmpl.Character
+	trueMoon    *common.TrueMoon
 	skillCD     int
 	burstArea   info.AttackPattern // needed for c1
 	c1TickCount int
@@ -31,10 +32,12 @@ func NewTraveler(s *core.Core, w *character.CharWrapper, p info.CharacterProfile
 	c.skillCD = 8 * 60
 
 	common.TravelerStoryBuffs(w, p)
+	c.trueMoon = common.NewTrueMoon(s, w, p, "travelergeo-rockfell", 3, 3)
 	return &c, nil
 }
 
 func (c *Traveler) Init() error {
+	c.trueMoonInit()
 	c.a1()
 	// setup number of C1 ticks
 	c.c1TickCount = 15

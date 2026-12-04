@@ -12,6 +12,8 @@ import (
 
 type Traveler struct {
 	*tmpl.Character
+	trueMoon             *common.TrueMoon
+	whirlwindEles        []attributes.Element
 	qAbsorb              attributes.Element
 	qICDTag              attacks.ICDTag
 	qAbsorbCheckLocation info.AttackPattern
@@ -34,10 +36,12 @@ func NewTraveler(s *core.Core, w *character.CharWrapper, p info.CharacterProfile
 	c.NormalHitNum = normalHitNum
 
 	common.TravelerStoryBuffs(w, p)
+	c.trueMoon = common.NewTrueMoon(s, w, p, "traveleranemo-whirlwind", 2, 4)
 	return &c, nil
 }
 
 func (c *Traveler) Init() error {
+	c.trueMoonInit()
 	c.a4()
 	if c.Base.Cons >= 2 {
 		c.c2()
