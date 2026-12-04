@@ -77,6 +77,19 @@ func (c *char) ChargeAttack(p map[string]int) (action.Info, error) {
 		return action.Info{}, fmt.Errorf("cannot use both 'beams' and 'frames'")
 	}
 
+	// plain `charge` with no params: instead of erroring when decode is too high for the max
+	// beam count, fire as many beams as the current decode allows; if not even one beam fits
+	// (e.g. Power Overdrive), hold the CA for 120 frames
+	if !okBeams && !okFrames {
+		for beams > 1 && maxDecode-decodeNeededForBeams[beams]/c.c1DecoderGainDiv() < c.decode {
+			beams--
+		}
+		if maxDecode-decodeNeededForBeams[beams]/c.c1DecoderGainDiv() < c.decode {
+			okFrames = true
+			frames = 120
+		}
+	}
+
 	if okFrames {
 		c.caToBeams = false
 		c.caLength = frames
