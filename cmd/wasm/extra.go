@@ -2,14 +2,18 @@ package main
 
 // 원신 DPS 사이트용 추가 함수 (gcsim 본체는 그대로 두고 이 파일만 추가)
 //   simulateSeed(seed)        : simulate()와 같지만 시드를 지정한다 → 후보끼리 같은 난수로 비교
+//   fitRun(cfg, "seed,seed,…") : 주옵션·부옵션 맞춤용 짧은 계산 (pkg/fitstats). JSON 문자열
 //   optimizeSubstats(cfg, opt): KQM 표준 부옵션 최적화 (CLI의 -substatOptim과 같은 결과), Promise<string>
 
 import (
+	"encoding/json"
 	"errors"
 	"strconv"
+	"strings"
 	"syscall/js"
 
 	"github.com/genshinsim/gcsim/pkg/agg"
+	"github.com/genshinsim/gcsim/pkg/fitstats"
 	"github.com/genshinsim/gcsim/pkg/gcs/ast"
 	"github.com/genshinsim/gcsim/pkg/gcs/eval"
 	"github.com/genshinsim/gcsim/pkg/optimization"
@@ -19,6 +23,7 @@ import (
 
 func init() {
 	js.Global().Set("simulateSeed", js.FuncOf(simulateSeed))
+	js.Global().Set("fitRun", js.FuncOf(fitRun))
 	js.Global().Set("optimizeSubstats", js.FuncOf(optimizeSubstats))
 }
 
@@ -64,6 +69,36 @@ func simulateSeed(this js.Value, args []js.Value) (out interface{}) {
 		return marshal(errors.New("BytesToJS: copied array was the incorrect size"))
 	}
 	return dst
+}
+
+func fitRun(this js.Value, args []js.Value) (out interface{}) {
+	defer func() {
+		if r := recover(); r != nil {
+			out = errorRecover(r)
+		}
+	}()
+
+	p, err := fitstats.Parse(args[0].String())
+	if err != nil {
+		return marshal(err)
+	}
+	var seeds []int64
+	for _, f := range strings.Split(args[1].String(), ",") {
+		seed, err := strconv.ParseInt(f, 10, 64)
+		if err != nil {
+			return marshal(err)
+		}
+		seeds = append(seeds, seed)
+	}
+	res, err := p.RunMerged(seeds)
+	if err != nil {
+		return marshal(err)
+	}
+	b, err := json.Marshal(res)
+	if err != nil {
+		return marshal(err)
+	}
+	return string(b)
 }
 
 func optimizeSubstats(this js.Value, args []js.Value) interface{} {

@@ -70,6 +70,7 @@ type LunarEvent struct {
 type Burst struct {
 	Frame int     `json:"f"`
 	Raw   float64 `json:"raw"`  // particle energy before ER since the previous burst
+	Amt   float64 `json:"amt"`  // the same particle energy with the ER the character had at the time
 	Flat  float64 `json:"flat"` // flat energy since the previous burst
 	Cost  float64 `json:"cost"`
 	Pre   float64 `json:"pre"` // energy just before the drain
@@ -82,6 +83,7 @@ type CharEnergy struct {
 	Bursts []Burst `json:"bursts"`
 	// raw/flat received after the last burst
 	TailRaw  float64 `json:"traw"`
+	TailAmt  float64 `json:"tamt"`
 	TailFlat float64 `json:"tflat"`
 }
 
@@ -189,6 +191,7 @@ func (col *Collector) onEnergy(args ...any) {
 	if isParticle {
 		if er := ch.Stat(attributes.ER); er > 0 {
 			e.TailRaw += amount / er
+			e.TailAmt += amount
 		}
 		return
 	}
@@ -204,8 +207,8 @@ func (col *Collector) onBurst(args ...any) {
 	pre := args[1].(float64)
 	cost := args[2].(float64)
 	e := &col.res.Energy[ch.Index()]
-	e.Bursts = append(e.Bursts, Burst{Frame: col.core.F, Raw: e.TailRaw, Flat: e.TailFlat, Cost: cost, Pre: pre})
-	e.TailRaw, e.TailFlat = 0, 0
+	e.Bursts = append(e.Bursts, Burst{Frame: col.core.F, Raw: e.TailRaw, Amt: e.TailAmt, Flat: e.TailFlat, Cost: cost, Pre: pre})
+	e.TailRaw, e.TailAmt, e.TailFlat = 0, 0, 0
 }
 
 // Result returns the recorded data. Call after the sim finished.
