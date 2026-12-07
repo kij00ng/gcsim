@@ -13,6 +13,28 @@ type AttackEvent struct {
 	SourceFrame int            // source frame
 	Callbacks   []AttackCBFunc `json:"-"`
 	Reacted     bool           // true if a reaction already took place - for purpose of attach/refill
+	// PreClampCR is the snapshot crit rate before the damage calc clamps it to [0, 1].
+	// Recorded for the genshin-dps fit collector (pkg/fitstats); the engine does not read it.
+	PreClampCR float64
+}
+
+// CritContrib is one contributor of a reaction that rolls crit per contributor
+// (lunar charged, lunar crystallize, stellar swirl). Dmg is the damage before crit.
+type CritContrib struct {
+	Char int
+	Dmg  float64
+	CR   float64
+	CD   float64
+}
+
+// CritContribSet is attached to the final hit of such a reaction so the genshin-dps fit
+// collector (pkg/fitstats) can recompute its expected damage for other crit stats.
+// Weights are applied to contributions sorted by damage after crit, largest first.
+// Realized is the sum the engine actually added to FlatDmg.
+type CritContribSet struct {
+	Contribs []CritContrib
+	Weights  []float64
+	Realized float64
 }
 
 type AttackCB struct {
@@ -63,6 +85,8 @@ type AttackInfo struct {
 	CanBeDefenseHalted   bool    // for whacking ruin gaurds
 	IsDeployable         bool    // if this is true, then hitlag does not affect owner
 	HitlagOnHeadshotOnly bool    // if this is true, will only apply if HitWeakpoint is also true
+	// set on the final hit of reactions that roll crit per contributor; see CritContribSet
+	CritContribs *CritContribSet
 }
 
 type Snapshot struct {

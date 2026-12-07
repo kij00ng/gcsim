@@ -184,6 +184,18 @@ func (r *Reactable) doSingleLCAttack(contribMap [info.MaxChars]bool, consumeAura
 		ai.FlatDmg += contr.dmg * lcContributorMult[i]
 	}
 
+	set := &info.CritContribSet{Weights: lcContributorMult}
+	for i := range contributions {
+		c := &contributions[i]
+		pre := c.dmg
+		if c.isCrit && 1+c.cd > 0 {
+			pre /= 1 + c.cd
+		}
+		set.Contribs = append(set.Contribs, info.CritContrib{Char: c.charInd, Dmg: pre, CR: c.cr, CD: c.cd})
+		set.Realized += c.dmg * lcContributorMult[i]
+	}
+	ai.CritContribs = set
+
 	// LC is owned by the character that last triggered Lunar Charged
 	ai.ActorIndex = r.lcAtkOwner
 	snap := info.Snapshot{}

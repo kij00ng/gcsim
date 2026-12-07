@@ -230,6 +230,18 @@ func doSingleLCrAttack(contribMap [info.MaxChars]bool, target info.Target, core 
 		ai.FlatDmg += contr.dmg * lcrContributorMult[i]
 	}
 
+	set := &info.CritContribSet{Weights: lcrContributorMult}
+	for i := range contributions {
+		c := &contributions[i]
+		pre := c.dmg
+		if c.isCrit && 1+c.ae.Snapshot.Stats[attributes.CD] > 0 {
+			pre /= 1 + c.ae.Snapshot.Stats[attributes.CD]
+		}
+		set.Contribs = append(set.Contribs, info.CritContrib{Char: c.charInd, Dmg: pre, CR: c.ae.Snapshot.Stats[attributes.CR], CD: c.ae.Snapshot.Stats[attributes.CD]})
+		set.Realized += c.dmg * lcrContributorMult[i]
+	}
+	ai.CritContribs = set
+
 	snap := info.Snapshot{}
 	if contributions[0].isCrit {
 		snap.Stats[attributes.CR] = 1.0
