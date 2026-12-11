@@ -1,6 +1,17 @@
 package fitstats
 
-import "math"
+import (
+	"math"
+
+	"github.com/genshinsim/gcsim/pkg/core/action"
+)
+
+var waitIdx = map[string]int{
+	action.SkillCD.String():             0,
+	action.BurstCD.String():             1,
+	action.InsufficientEnergy.String():  2,
+	action.InsufficientStamina.String(): 3,
+}
 
 // Merged averages several fixed-seed iterations of one config into what the site's fit needs.
 // All damage is in DPS. Kept small because it crosses from the wasm worker as JSON.
@@ -15,6 +26,7 @@ type Merged struct {
 	W      []float64      `json:"w"` // contributor weights
 	Lunar  [][]float64    `json:"lunar"`
 	Energy []MergedEnergy `json:"energy"`
+	Wait   [][4]float64   `json:"wait"` // per character: mean seconds waited on skill cd, burst cd, energy, stamina
 }
 
 type MergedCrit struct {
@@ -36,14 +48,14 @@ type MergedEnergy struct {
 // RunMerged runs the config once per seed and merges the results.
 func (p *Program) RunMerged(seeds []int64) (*Merged, error) {
 	n := len(p.cfg.Characters)
-	out := &Merged{N: len(seeds), Per: make([]float64, n), Crit: make([]MergedCrit, n), Energy: make([]MergedEnergy, n), Lunar: [][]float64{}}
+	out := &Merged{N: len(seeds), Per: make([]float64, n), Crit: make([]MergedCrit, n), Energy: make([]MergedEnergy, n), Lunar: [][]float64{}, Wait: make([][4]float64, n)}
 	buckets := make([]map[[2]int64]*[4]float64, n)
 	for i := range buckets {
 		buckets[i] = map[[2]int64]*[4]float64{}
 	}
 	var sq float64
 	for _, seed := range seeds {
-		r, _, err := p.Run(seed)
+		r, st, err := p.Run(seed)
 		if err != nil {
 			return nil, err
 		}
@@ -89,6 +101,13 @@ func (p *Program) RunMerged(seeds []int64) (*Merged, error) {
 				row = append(row, float64(c.Char), round6(c.D*ev.M*k), round6(c.CR), round6(c.CD))
 			}
 			out.Lunar = append(out.Lunar, row)
+		}
+		for i := range st.Characters {
+			for _, f := range st.Characters[i].FailedActions {
+				if q, ok := waitIdx[f.Reason]; ok {
+					out.Wait[i][q] += float64(f.End-f.Start) / 60 / float64(len(seeds))
+				}
+			}
 		}
 		for i, e := range r.Energy {
 			m := &out.Energy[i]

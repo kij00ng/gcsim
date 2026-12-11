@@ -21,6 +21,7 @@ func Parse(cfg string) (*Program, error) {
 	if err != nil {
 		return nil, err
 	}
+	simcfg.Settings.CollectStats = []string{"action"} // the fit reads its own collector; action is for Merged.Wait
 	return &Program{cfg: simcfg, node: gcsl}, nil
 }
 
