@@ -35,36 +35,24 @@ func (c *char) c1() {
 
 // Increases CRIT Rate against opponents with less than 30% HP by 10%.
 func (c *char) c2() {
-	if c.Core.Combat.DamageMode {
-		c.c2bonus = make([]float64, attributes.EndStatType)
-		c.c2bonus[attributes.CR] = 0.1
+	c.c2bonus = make([]float64, attributes.EndStatType)
+	c.c2bonus[attributes.CR] = 0.1
+	scaled := enemy.NewHPCondScratch()
 
-		c.AddAttackMod(character.AttackMod{
-			Base: modifier.NewBase("razor-c2", -1),
-			Amount: func(_ *info.AttackEvent, t info.Target) []float64 {
-				x, ok := t.(*enemy.Enemy)
-				if !ok {
-					return nil
-				}
-				if x.HP()/x.MaxHP() < 0.3 {
-					return c.c2bonus
-				}
-				return nil
-			},
-		})
-	}
+	c.AddAttackMod(character.AttackMod{
+		Base: modifier.NewBase("razor-c2", -1),
+		Amount: func(_ *info.AttackEvent, t info.Target) []float64 {
+			return enemy.HPCondMod(c.c2bonus, scaled, enemy.HPCond(c.Core, t, 0.3, true))
+		},
+	})
 
 	c.Core.Events.Subscribe(event.OnSpecialReactionAttack, func(args ...any) {
-		if !c.Core.Combat.DamageMode {
-			return
-		}
-
 		r, ok := args[0].(*enemy.Enemy)
 		if !ok {
 			return
 		}
-
-		if r.HP()/r.MaxHP() >= 0.3 {
+		f := enemy.HPCond(c.Core, r, 0.3, true)
+		if f == 0 {
 			return
 		}
 
@@ -73,7 +61,7 @@ func (c *char) c2() {
 			return
 		}
 
-		atk.Snapshot.Stats[attributes.CR] += c.c2bonus[attributes.CR]
+		atk.Snapshot.Stats[attributes.CR] += c.c2bonus[attributes.CR] * f
 	}, "razor-c2-on-special-reaction")
 }
 

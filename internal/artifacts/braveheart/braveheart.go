@@ -38,23 +38,14 @@ func NewSet(c *core.Core, char *character.CharWrapper, count int, param map[stri
 		return &s, nil
 	}
 
-	if !c.Combat.DamageMode {
-		return &s, nil
-	}
-
 	m := make([]float64, attributes.EndStatType)
 	m[attributes.DmgP] = 0.30
+	scaled := enemy.NewHPCondScratch()
 	char.AddAttackMod(character.AttackMod{
 		Base: modifier.NewBase("braveheart-4pc", -1),
 		Amount: func(_ *info.AttackEvent, t info.Target) []float64 {
-			x, ok := t.(*enemy.Enemy)
-			if !ok {
-				return nil
-			}
-			if x.HP()/x.MaxHP() > 0.5 {
-				return m
-			}
-			return nil
+			// without a fight-long enemy HP, counts as active for the 50% of the fight above 50% HP
+			return enemy.HPCondMod(m, scaled, enemy.HPCond(c, t, 0.5, false))
 		},
 	})
 
