@@ -40,24 +40,18 @@ func (c *char) makeC4Callback() info.AttackCBFunc {
 }
 
 func (c *char) c6() {
-	if c.Core.Combat.DamageMode {
-		m := make([]float64, attributes.EndStatType)
-		m[attributes.DmgP] = 0.15
-		c.AddAttackMod(character.AttackMod{
-			Base: modifier.NewBase("chongyun-c6", -1),
-			Amount: func(atk *info.AttackEvent, t info.Target) []float64 {
-				if atk.Info.AttackTag != attacks.AttackTagElementalBurst {
-					return nil
-				}
-				x, ok := t.(*enemy.Enemy)
-				if !ok {
-					return nil
-				}
-				if x.HP()/x.MaxHP() < c.CurrentHPRatio() {
-					return m
-				}
+	m := make([]float64, attributes.EndStatType)
+	m[attributes.DmgP] = 0.15
+	scaled := enemy.NewHPCondScratch()
+	c.AddAttackMod(character.AttackMod{
+		Base: modifier.NewBase("chongyun-c6", -1),
+		Amount: func(atk *info.AttackEvent, t info.Target) []float64 {
+			if atk.Info.AttackTag != attacks.AttackTagElementalBurst {
 				return nil
-			},
-		})
-	}
+			}
+			// enemy HP ratio below Chongyun's own; with no live enemy HP this is
+			// averaged over the fight (Chongyun at full HP → always below)
+			return enemy.HPCondMod(m, scaled, enemy.HPCond(c.Core, t, c.CurrentHPRatio(), true))
+		},
+	})
 }

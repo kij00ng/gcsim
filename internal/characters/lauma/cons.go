@@ -124,7 +124,7 @@ func (c *char) c4RefundCB(a info.AttackCB) {
 	if c.StatusIsActive(c4IcdKey) {
 		return
 	}
-	c.AddEnergy("lauma-c4", 5)
+	c.AddEnergy("lauma-c4", 4)
 	c.AddStatus(c4IcdKey, 5*60, true)
 }
 

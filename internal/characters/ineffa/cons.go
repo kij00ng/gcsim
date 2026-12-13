@@ -137,6 +137,9 @@ func (c *char) c4Init() {
 		if _, ok := args[0].(*enemy.Enemy); !ok {
 			return
 		}
+		if c.StatusIsActive(c4IcdKey) {
+			return
+		}
 		c.AddEnergy(c4Key, 5)
 		c.AddStatus(c4IcdKey, 4*60, true)
 	}, c4Key)

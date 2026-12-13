@@ -68,6 +68,9 @@ func (c *char) a1Ascendant() {
 		char.AddAttackMod(character.AttackMod{
 			Base: modifier.NewBase("lauma-a1-ascendant", -1),
 			Amount: func(atk *info.AttackEvent, t info.Target) []float64 {
+				if !c.StatusIsActive(a1Key) {
+					return nil
+				}
 				if atk.Info.AttackTag == attacks.AttackTagDirectLunarBloom {
 					return m
 				}
@@ -84,14 +87,13 @@ func (c *char) a4Init() {
 
 	// increase skill dmg of self by EM * 0.4% up to 32%
 	m := make([]float64, attributes.EndStatType)
-	em := c.Stat(attributes.EM)
-	m[attributes.DmgP] = min(0.004*em, 0.32)
 	c.AddAttackMod(character.AttackMod{
 		Base: modifier.NewBase("lauma-a4", -1),
 		Amount: func(atk *info.AttackEvent, t info.Target) []float64 {
 			if atk.Info.AttackTag != attacks.AttackTagElementalArt && atk.Info.AttackTag != attacks.AttackTagElementalArtHold {
 				return nil
 			}
+			m[attributes.DmgP] = min(0.0004*c.Stat(attributes.EM), 0.32)
 			return m
 		},
 	})

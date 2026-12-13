@@ -15,7 +15,7 @@ func (c *char) c4() {
 	c.AddAttackMod(character.AttackMod{
 		Base: modifier.NewBase("eula-c4", -1),
 		Amount: func(atk *info.AttackEvent, t info.Target) []float64 {
-			if atk.Info.Abil != burstInitialAbil {
+			if atk.Info.Abil != burstLightfallAbil {
 				return nil
 			}
 			return enemy.HPCondMod(m, scaled, enemy.HPCond(c.Core, t, 0.5, true))

@@ -19,6 +19,7 @@ type char struct {
 	momentumStacks int
 	momentumSrc    int
 	a4Stacks       int
+	a4Expiry       int
 	c1Done         bool
 
 	a1Count int

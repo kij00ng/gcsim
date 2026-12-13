@@ -32,7 +32,7 @@ func NewChar(s *core.Core, w *character.CharWrapper, _ info.CharacterProfile) er
 
 func (c *char) Init() error {
 	c.onSwapHook()
-	if c.Base.Cons >= 6 && c.Core.Combat.DamageMode {
+	if c.Base.Cons >= 6 {
 		c.c6()
 	}
 	return nil

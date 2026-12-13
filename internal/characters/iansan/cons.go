@@ -53,6 +53,10 @@ func (c *char) c2Init() {
 				if !c.StatModIsActive(a1Key) {
 					return nil
 				}
+				// only the current active character (Iansan off-field)
+				if c.Core.Player.Active() != char.Index() {
+					return nil
+				}
 				return m
 			},
 		})

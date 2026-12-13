@@ -43,7 +43,7 @@ func (c *char) Init() error {
 	c.a4buff = make([]float64, attributes.EndStatType)
 	c.a4buff[attributes.PyroP] = 0.2
 
-	if c.Base.Cons >= 1 && c.Core.Combat.DamageMode {
+	if c.Base.Cons >= 1 {
 		c.c1()
 	}
 	if c.Base.Cons >= 2 {

@@ -24,7 +24,7 @@ func (c *char) a1OnSkillBonusMult() float64 {
 		return 0.0
 	}
 
-	if c.decode <= 50 {
+	if c.decode <= 500 { // decode is stored x10
 		return 0.0
 	}
 

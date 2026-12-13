@@ -62,7 +62,11 @@ func (c *char) a4() {
 		return
 	}
 	c.Core.Events.Subscribe(event.OnNightsoulBurst, func(args ...any) {
-		stacks := min(c.Tag(a4StackKey)+1, 2)
+		cur := c.Tag(a4StackKey)
+		if !c.StatusIsActive(a4StackKey) {
+			cur = 0
+		}
+		stacks := min(cur+1, 2)
 		c.AddStatus(a4StackKey, 15*60, true)
 		c.SetTag(a4StackKey, stacks)
 	}, "kinich-a4")
@@ -73,6 +77,9 @@ func (c *char) a4Amount() float64 {
 		return 0.0
 	}
 	stacks := c.Tag(a4StackKey)
+	if !c.StatusIsActive(a4StackKey) {
+		stacks = 0
+	}
 	c.SetTag(a4StackKey, 0)
 	c.DeleteStatus(a4StackKey)
 	return 3.2 * float64(stacks) * c.TotalAtk()

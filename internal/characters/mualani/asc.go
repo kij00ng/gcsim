@@ -39,6 +39,10 @@ func (c *char) a4() {
 		return
 	}
 	c.Core.Events.Subscribe(event.OnNightsoulBurst, func(args ...any) {
+		if c.Core.F >= c.a4Expiry {
+			c.a4Stacks = 0
+		}
 		c.a4Stacks = min(c.a4Stacks+1, 3)
+		c.a4Expiry = c.Core.F + 20*60
 	}, "maulani-a4-nightsoul")
 }
