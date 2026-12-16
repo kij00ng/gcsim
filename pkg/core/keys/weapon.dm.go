@@ -72,6 +72,7 @@ const (
 	BlackmarrowLantern                            // blackmarrowlantern
 	BlackTassel                                   // blacktassel
 	BladeOfAtonement                              // bladeofatonement
+	BlazingLionfang                               // blazinglionfang
 	BloodsoakedRuins                              // bloodsoakedruins
 	BloodtaintedGreatsword                        // bloodtaintedgreatsword
 	BreezeborneRefrain                            // breezebornerefrain
@@ -226,6 +227,7 @@ const (
 	SerenitysCall                                 // serenityscall
 	SerpentSpine                                  // serpentspine
 	SharpshootersOath                             // sharpshootersoath
+	Silverdawn                                    // silverdawn
 	SilverLight                                   // silverlight
 	SilvershowerHeartstrings                      // silvershowerheartstrings
 	SilverSword                                   // silversword
@@ -273,6 +275,7 @@ const (
 	ThunderingPulse                               // thunderingpulse
 	TidalShadow                                   // tidalshadow
 	TomeOfTheEternalFlow                          // tomeoftheeternalflow
+	TorrentsOfSpring                              // torrentsofspring
 	ToukabouShigure                               // toukaboushigure
 	TravelersHandySword                           // travelershandysword
 	TulaytullahsRemembrance                       // tulaytullahsremembrance
@@ -330,6 +333,7 @@ var _WeaponNames = [...]string{
 	"blackmarrowlantern",
 	"blacktassel",
 	"bladeofatonement",
+	"blazinglionfang",
 	"bloodsoakedruins",
 	"bloodtaintedgreatsword",
 	"breezebornerefrain",
@@ -484,6 +488,7 @@ var _WeaponNames = [...]string{
 	"serenityscall",
 	"serpentspine",
 	"sharpshootersoath",
+	"silverdawn",
 	"silverlight",
 	"silvershowerheartstrings",
 	"silversword",
@@ -531,6 +536,7 @@ var _WeaponNames = [...]string{
 	"thunderingpulse",
 	"tidalshadow",
 	"tomeoftheeternalflow",
+	"torrentsofspring",
 	"toukaboushigure",
 	"travelershandysword",
 	"tulaytullahsremembrance",
@@ -588,6 +594,7 @@ var _WeaponValues = [...]Weapon{
 	BlackmarrowLantern,
 	BlackTassel,
 	BladeOfAtonement,
+	BlazingLionfang,
 	BloodsoakedRuins,
 	BloodtaintedGreatsword,
 	BreezeborneRefrain,
@@ -742,6 +749,7 @@ var _WeaponValues = [...]Weapon{
 	SerenitysCall,
 	SerpentSpine,
 	SharpshootersOath,
+	Silverdawn,
 	SilverLight,
 	SilvershowerHeartstrings,
 	SilverSword,
@@ -789,6 +797,7 @@ var _WeaponValues = [...]Weapon{
 	ThunderingPulse,
 	TidalShadow,
 	TomeOfTheEternalFlow,
+	TorrentsOfSpring,
 	ToukabouShigure,
 	TravelersHandySword,
 	TulaytullahsRemembrance,

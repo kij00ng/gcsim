@@ -1,0 +1,36 @@
+use: pipeline
+kind: character
+name: danica
+
+talents:
+  - attack:
+      - attack(1-Hit DMG)
+      - attack(2-Hit DMG)
+      - attack(3-Hit DMG)
+      - attack(4-Hit DMG)
+  - chargeCyclic: attack(Charged Attack Cyclic DMG)
+  - chargeFinal: attack(Charged Attack Final DMG)
+  - collision: attack(Plunge DMG)
+  - lowPlunge: attack(Low/High Plunge DMG)
+  - highPlunge: attack(Low/High Plunge DMG|1)
+
+  - skill: skill(Skill DMG)
+  - protect: skill(Will to Protect Stellar-Conduct DMG)
+  - purge: skill(Will to Purge Stellar-Conduct DMG)
+  - anchorCoord: skill(Storm Anchor Coordinated Attack DMG)
+  - shieldPct: skill(Shield DMG Absorption)
+  - shieldFlat: skill(Shield DMG Absorption|1)
+  - anchorNA:
+      - skill(Storm Anchor Normal Attack 1-Hit Electro DMG)
+      - skill(Storm Anchor Normal Attack 2-Hit Electro DMG)
+      - skill(Storm Anchor Normal Attack 3-Hit Electro DMG)
+      - skill(Storm Anchor Normal Attack 4-Hit Electro DMG)
+
+  - burstFirst: burst(1-Hit Electro DMG/Stellar-Conduct DMG)
+  - burstFirstSSC: burst(1-Hit Electro DMG/Stellar-Conduct DMG|1)
+  - burstMid: burst(2/3/4-Hit Electro DMG)
+  - burstLast: burst(5-Hit Electro DMG/Stellar-Conduct DMG)
+  - burstLastSSC: burst(5-Hit Electro DMG/Stellar-Conduct DMG|1)
+  - burstAtkRatio: burst(ATK Bonus Ratio)
+  - burstAtkMax: burst(Max ATK Bonus)
+  - burstPurgeBonus: burst(Will to Purge DMG Increase)

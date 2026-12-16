@@ -56,6 +56,7 @@ const (
 	Aloy                          // aloy
 	Alyosha                       // alyosha
 	Amber                         // amber
+	Anastasya                     // anastasya
 	AratakiItto                   // aratakiitto
 	Arlecchino                    // arlecchino
 	Baizhu                        // baizhu
@@ -74,6 +75,7 @@ const (
 	Columbina                     // columbina
 	Cyno                          // cyno
 	Dahlia                        // dahlia
+	Danica                        // danica
 	Dehya                         // dehya
 	Diluc                         // diluc
 	Diona                         // diona
@@ -197,6 +199,7 @@ var _CharNames = [...]string{
 	"aloy",
 	"alyosha",
 	"amber",
+	"anastasya",
 	"aratakiitto",
 	"arlecchino",
 	"baizhu",
@@ -215,6 +218,7 @@ var _CharNames = [...]string{
 	"columbina",
 	"cyno",
 	"dahlia",
+	"danica",
 	"dehya",
 	"diluc",
 	"diona",
@@ -338,6 +342,7 @@ var _CharValues = [...]Char{
 	Aloy,
 	Alyosha,
 	Amber,
+	Anastasya,
 	AratakiItto,
 	Arlecchino,
 	Baizhu,
@@ -356,6 +361,7 @@ var _CharValues = [...]Char{
 	Columbina,
 	Cyno,
 	Dahlia,
+	Danica,
 	Dehya,
 	Diluc,
 	Diona,

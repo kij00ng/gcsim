@@ -221,6 +221,23 @@
         "burst_energy_cost": 40
       }
     },
+    "anastasya": {
+      "id": 10000149,
+      "sub_id": 14901,
+      "key": "anastasya",
+      "rarity": "QUALITY_ORANGE",
+      "body": "BODY_LADY",
+      "region": "ASSOC_TYPE_SNEZHNAYA_STAR",
+      "element": "Ice",
+      "weapon_class": "WEAPON_BOW",
+      "icon_name": "UI_AvatarIcon_Anastasya",
+      "skill_details": {
+        "skill": 11492,
+        "burst": 11495,
+        "attack": 11491,
+        "burst_energy_cost": 50
+      }
+    },
     "aratakiitto": {
       "id": 10000057,
       "sub_id": 5701,
@@ -524,6 +541,23 @@
         "skill": 11152,
         "burst": 11155,
         "attack": 11151,
+        "burst_energy_cost": 60
+      }
+    },
+    "danica": {
+      "id": 10000147,
+      "sub_id": 14701,
+      "key": "danica",
+      "rarity": "QUALITY_ORANGE",
+      "body": "BODY_LADY",
+      "region": "ASSOC_TYPE_SNEZHNAYA_STAR",
+      "element": "Electric",
+      "weapon_class": "WEAPON_CLAYMORE",
+      "icon_name": "UI_AvatarIcon_Danica",
+      "skill_details": {
+        "skill": 11472,
+        "burst": 11475,
+        "attack": 11471,
         "burst_energy_cost": 60
       }
     },

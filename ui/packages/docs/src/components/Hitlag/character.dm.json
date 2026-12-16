@@ -2891,24 +2891,6 @@
       "deployable": false
     }
   ],
-  "linnea": [
-    {
-      "ability": "aim",
-      "name": "Aim",
-      "time": 0.12,
-      "scale": 0.01,
-      "defense_halt": false,
-      "deployable": true
-    },
-    {
-      "ability": "skill",
-      "name": "Lumi_Million_Ton_Crush",
-      "time": 0.15,
-      "scale": 0.05,
-      "defense_halt": false,
-      "deployable": true
-    }
-  ],
   "lumineanemo": [
     {
       "ability": "attack",
@@ -3490,6 +3472,72 @@
       "time": 0.06,
       "scale": 0.01,
       "defense_halt": true,
+      "deployable": false
+    }
+  ],
+  "nefer": [
+    {
+      "ability": "attack",
+      "name": "N1",
+      "time": 0.035,
+      "scale": 0.01,
+      "defense_halt": false,
+      "deployable": false
+    },
+    {
+      "ability": "attack",
+      "name": "N2",
+      "time": 0.035,
+      "scale": 0.01,
+      "defense_halt": false,
+      "deployable": false
+    },
+    {
+      "ability": "attack",
+      "name": "N3-1",
+      "time": 0.03,
+      "scale": 0.01,
+      "defense_halt": false,
+      "deployable": false
+    },
+    {
+      "ability": "attack",
+      "name": "N3-2",
+      "time": 0.03,
+      "scale": 0.01,
+      "defense_halt": false,
+      "deployable": false
+    },
+    {
+      "ability": "attack",
+      "name": "N4",
+      "time": 0.05,
+      "scale": 0.01,
+      "defense_halt": false,
+      "deployable": false
+    },
+    {
+      "ability": "charge",
+      "name": "CA",
+      "time": 0.07,
+      "scale": 0.01,
+      "defense_halt": false,
+      "deployable": false
+    },
+    {
+      "ability": "skill",
+      "name": "Phantasm-CA1",
+      "time": 0.06,
+      "scale": 0.01,
+      "defense_halt": false,
+      "deployable": false
+    },
+    {
+      "ability": "skill",
+      "name": "Phantasm-CA2",
+      "time": 0.08,
+      "scale": 0.01,
+      "defense_halt": false,
       "deployable": false
     }
   ],

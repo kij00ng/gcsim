@@ -1,0 +1,58 @@
+use: pipeline
+kind: character
+name: anastasya
+
+talents:
+  - attack:
+      - attack(1-Hit DMG)
+      - attack(2-Hit DMG)
+      - attack(3-Hit DMG)
+      - attack(4-Hit DMG)
+      - attack(5-Hit DMG)
+  - aim: attack(Aimed Shot)
+  - fullaim: attack(Fully-Charged Aimed Shot)
+  - collision: attack(Plunge DMG)
+  - lowPlunge: attack(Low/High Plunge DMG)
+  - highPlunge: attack(Low/High Plunge DMG|1)
+
+  - skillTap: skill(Tap Skill DMG)
+  - skillHold: skill(Hold Skill DMG)
+  - crown: skill(Palestar Crown Cryo DMG)
+  - crownSSC: skill(Palestar Crown Stellar-Conduct/Stellar Swirl DMG)
+  - crownSSW: skill(Palestar Crown Stellar-Conduct/Stellar Swirl DMG|1)
+  - spear:
+      - skill(1-Hit Cryo DMG)
+      - skill(2-Hit Cryo DMG)
+      - skill(3-Hit Cryo DMG)
+      - skill(4-Hit Cryo DMG)
+      - skill(5-Hit Cryo DMG)
+  - spearSSC:
+      - skill(1-Hit Stellar-Conduct/Stellar Swirl DMG)
+      - skill(2-Hit Stellar-Conduct/Stellar Swirl DMG)
+      - skill(3-Hit Stellar-Conduct/Stellar Swirl DMG)
+      - skill(4-Hit Stellar-Conduct/Stellar Swirl DMG)
+      - skill(5-Hit Stellar-Conduct/Stellar Swirl DMG)
+  - spearSSW:
+      - skill(1-Hit Stellar-Conduct/Stellar Swirl DMG|1)
+      - skill(2-Hit Stellar-Conduct/Stellar Swirl DMG|1)
+      - skill(3-Hit Stellar-Conduct/Stellar Swirl DMG|1)
+      - skill(4-Hit Stellar-Conduct/Stellar Swirl DMG|1)
+      - skill(5-Hit Stellar-Conduct/Stellar Swirl DMG|1)
+
+  - burstLove: burst(To the New World Skill DMG)
+  - burstGlimmer: burst(To the New World Stellar Glimmer Reaction DMG Increase)
+  - burstCrownSSC: burst(Palestar Crown Additional Stellar-Conduct/Stellar Swirl DMG)
+  - burstCrownSSW: burst(Palestar Crown Additional Stellar-Conduct/Stellar Swirl DMG|1)
+  - triumphSSC: burst(Triumph Stellar-Conduct/Stellar Swirl DMG)
+  - triumphSSW: burst(Triumph Stellar-Conduct/Stellar Swirl DMG|1)
+  - burstHonorSSC: burst(The Evernight Yields to Dawn Stellar-Conduct/Stellar Swirl DMG)
+  - burstHonorSSW: burst(The Evernight Yields to Dawn Stellar-Conduct/Stellar Swirl DMG|1)
+  - doomCryo: burst(Doom 1-Hit Cryo DMG)
+  - doomSSC:
+      - burst(Doom 1-Hit Stellar-Conduct/Stellar Swirl DMG)
+      - burst(Doom 2-Hit Stellar-Conduct/Stellar Swirl DMG)
+      - burst(Doom 3-Hit Stellar-Conduct/Stellar Swirl DMG)
+  - doomSSW:
+      - burst(Doom 1-Hit Stellar-Conduct/Stellar Swirl DMG|1)
+      - burst(Doom 2-Hit Stellar-Conduct/Stellar Swirl DMG|1)
+      - burst(Doom 3-Hit Stellar-Conduct/Stellar Swirl DMG|1)

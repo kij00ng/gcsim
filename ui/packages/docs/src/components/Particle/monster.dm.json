@@ -749,6 +749,20 @@
       "hp_percent": 0
     }
   ],
+  "chimericshellspinner": [
+    {
+      "drop_id": 22010030,
+      "hp_percent": 0.66
+    },
+    {
+      "drop_id": 22010030,
+      "hp_percent": 0.33
+    },
+    {
+      "drop_id": 22010030,
+      "hp_percent": 0
+    }
+  ],
   "chimericskorp": [
     {
       "drop_id": 22010013,

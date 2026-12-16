@@ -2147,6 +2147,38 @@ var MonsterMap = map[int]*model.MonsterData{
 			},
 		},
 	},
+	26311001: {
+		Id:  26311001,
+		Key: "chimericshellspinner",
+		BaseStats: &model.MonsterStatsData{
+			BaseHp:  312.432,
+			HpCurve: model.GrowCurveType_GROW_CURVE_HP_2,
+			Resist: &model.MonsterResistData{
+				FireResist:     0.1,
+				GrassResist:    0.1,
+				WaterResist:    0.1,
+				ElectricResist: 0.1,
+				WindResist:     0.1,
+				IceResist:      0.1,
+				RockResist:     0.1,
+				PhysicalResist: 0.1,
+			},
+			FreezeResist: 1.0,
+			HpDrop: []*model.MonsterHPDrop{
+				{
+					DropId:    22010030,
+					HpPercent: 0.66,
+				},
+				{
+					DropId:    22010030,
+					HpPercent: 0.33,
+				},
+				{
+					DropId: 22010030,
+				},
+			},
+		},
+	},
 	26310801: {
 		Id:  26310801,
 		Key: "chimericskorp",
@@ -7575,6 +7607,25 @@ var MonsterMap = map[int]*model.MonsterData{
 					DropId: 22010040,
 				},
 			},
+		},
+	},
+	29170101: {
+		Id:  29170101,
+		Key: "matrixofeternallytranscendentalgorithms",
+		BaseStats: &model.MonsterStatsData{
+			BaseHp:  2852.64,
+			HpCurve: model.GrowCurveType_GROW_CURVE_HP_2,
+			Resist: &model.MonsterResistData{
+				FireResist:     0.1,
+				GrassResist:    0.1,
+				WaterResist:    0.1,
+				ElectricResist: 0.1,
+				WindResist:     0.1,
+				IceResist:      0.1,
+				RockResist:     0.1,
+				PhysicalResist: 0.1,
+			},
+			FreezeResist: 1.0,
 		},
 	},
 	25050201: {
