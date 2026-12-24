@@ -13,13 +13,15 @@ import (
 
 const (
 	PolestarFieldStacksKey = PolestarFieldKey + "-stacks"
-	sscRecordKey           = PolestarFieldKey + "-recorded"
-	sscFieldDur            = 6 * 60
-	sscStackICDKey         = PolestarFieldKey + "-icd"
-	sscStackICDDur         = 0.1 * 60
-	sscMaxStacks           = 12
-	sscThinkInterval       = 4 * 60
-	sscBuffDur             = sscThinkInterval + 1 // one frame higher so it isn't constantly expiring and then reapplying on the same frame
+	// extra stacks on every buff refresh, also when the field is created (Anastasya A4)
+	PolestarFieldBonusStacksKey = PolestarFieldKey + "-bonus-stacks"
+	sscRecordKey                = PolestarFieldKey + "-recorded"
+	sscFieldDur                 = 6 * 60
+	sscStackICDKey              = PolestarFieldKey + "-icd"
+	sscStackICDDur              = 0.1 * 60
+	sscMaxStacks                = 12
+	sscThinkInterval            = 4 * 60
+	sscBuffDur                  = sscThinkInterval + 1 // one frame higher so it isn't constantly expiring and then reapplying on the same frame
 )
 
 var stellarConductBuff = []float64{
@@ -112,7 +114,7 @@ func (p *PolestarField) unsub() {
 
 func (p *PolestarField) refreshBuffs() {
 	oldStacks := int(p.Core.Flags.Custom[PolestarFieldStacksKey])
-	newStacks := int(p.Core.Flags.Custom[sscRecordKey])
+	newStacks := min(int(p.Core.Flags.Custom[sscRecordKey]+p.Core.Flags.Custom[PolestarFieldBonusStacksKey]), sscMaxStacks)
 	p.Core.Flags.Custom[PolestarFieldStacksKey] = float64(newStacks)
 	p.Core.Flags.Custom[sscRecordKey] = 0
 	p.Core.Log.NewEvent("Updating polestar field buff stacks", glog.LogElementEvent, -1).Write("old_stacks", oldStacks).Write("new_stacks", newStacks)

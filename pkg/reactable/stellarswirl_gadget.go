@@ -34,6 +34,7 @@ func (r *Reactable) newStellarVortex() *StellarVortex {
 	p.OnKill = p.explode
 	p.OnExpiry = p.explode
 	r.core.Combat.AddGadget(p)
+	raiseNewVortex(r.core)
 	r.core.Events.Emit(event.OnStellarVortex, p.Gadget)
 	return p
 }
@@ -42,12 +43,12 @@ func (p *StellarVortex) explode() {
 	owner := p.r.sswOwner()
 	contribMap := p.r.sswContributors()
 	p.r.removeSSwContributors()
-	stacks := p.r.sswStacks()
+	stacks := p.r.sswLevelStacks()
 
 	ai := info.AttackInfo{
 		ActorIndex:       owner,
 		DamageSrc:        p.Key(),
-		Mult:             sswStackMult[stacks],
+		Mult:             sswStackMult[stacks] * (1 + p.r.core.Flags.Custom[StellarSwirlBonusMultKey]),
 		Abil:             "Stellar Swirl Detonation",
 		AttackTag:        attacks.AttackTagReactionStellarSwirl,
 		ICDTag:           attacks.ICDTagNone,
@@ -68,6 +69,7 @@ func (p *StellarVortex) explode() {
 	}
 
 	p.r.core.Flags.Custom[sswStackKey] = 0
+	p.r.core.Flags.Custom[sswLeveledKey] = 0
 
 	p.r.core.Status.Add(player.StellarSwirlAirborneBuff, 5*60)
 

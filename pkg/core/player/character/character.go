@@ -104,6 +104,7 @@ type CharWrapper struct {
 	HasArkhe  bool
 	IsHexerei bool
 	Moonsign  int
+	Sealed    bool // Sealed by Anastasya: cannot be switched in
 
 	Equip struct {
 		Weapon info.Weapon

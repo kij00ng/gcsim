@@ -2,6 +2,26 @@ use: pipeline
 kind: character
 name: anastasya
 
+override:
+  id: 10000149
+  icd_group:
+    AnastasyaSkill:
+      name: Anastasya_Crown
+    AnastasyaHonorNA:
+      name: Anastasya_Descender_NormalAttack
+
+combat:
+  icd_groups:
+    - AnastasyaSkill
+    - AnastasyaHonorNA
+  icd_tags:
+    - AnastasyaHonorNA
+
+abilities:
+  - name: skill
+    params:
+      hold: 0 for Tap (default), 1 for Hold. A tap while a member is unsealed (Honor) casts Palestar Edict Doom.
+
 talents:
   - attack:
       - attack(1-Hit DMG)

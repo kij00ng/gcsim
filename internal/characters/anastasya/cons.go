@@ -1,6 +1,8 @@
 package anastasya
 
 import (
+	"github.com/genshinsim/gcsim/internal/frames"
+	"github.com/genshinsim/gcsim/pkg/core/action"
 	"github.com/genshinsim/gcsim/pkg/core/attacks"
 	"github.com/genshinsim/gcsim/pkg/core/attributes"
 	"github.com/genshinsim/gcsim/pkg/core/combat"
@@ -11,11 +13,13 @@ import (
 )
 
 const (
-	c2LoveKey  = "anastasya-c2-love"
-	c2HonorKey = "anastasya-c2-honor"
-	c6LoveKey  = "anastasya-c6-love"
-	c6HonorKey = "anastasya-c6-honor"
-	c6ICDKey   = "anastasya-c6-icd"
+	c2LoveKey     = "anastasya-c2-love"
+	c2HonorKey    = "anastasya-c2-honor"
+	c6LoveKey     = "anastasya-c6-love"  // Elevation
+	c6HonorKey    = "anastasya-c6-honor" // Elevation
+	c6LoveSwapKey = "anastasya-c6-love-swap"
+	c6HonorTapKey = "anastasya-c6-honor-tap"
+	c6ICDKey      = "anastasya-c6-icd"
 )
 
 func (c *char) c2OnSkill() {
@@ -85,41 +89,49 @@ func (c *char) c2Init() {
 	}
 }
 
-// c6OnSkill: Love: the next swap-in of another member triggers Triumph at 200%. Honor: the next tapped E
-// triggers Doom's third hit at 250% (the "considered to have every Accolade" part is not modeled). 30s, 15s CD.
+// c6OnSkill (30s, once per 15s). Love: the next swap-in of another member triggers Triumph at 200%, party Stellar
+// Glimmer DMG Elevated by 10%. Honor: the next tapped E triggers Doom's third attack at 250% (lost when the members'
+// Seal ends), counting the Accolades of every member, and Anastasya's Stellar Glimmer DMG is Elevated by 20%.
 func (c *char) c6OnSkill() {
 	if c.Base.Cons < 6 || c.StatusIsActive(c6ICDKey) {
 		return
 	}
 	c.AddStatus(c6ICDKey, 15*60, false)
+	for _, k := range []string{c6LoveKey, c6LoveSwapKey, c6HonorKey, c6HonorTapKey} {
+		c.DeleteStatus(k)
+	}
 	if c.bless == blessLove {
 		c.AddStatus(c6LoveKey, 30*60, false)
+		c.AddStatus(c6LoveSwapKey, 30*60, false)
 	} else {
 		c.AddStatus(c6HonorKey, 30*60, false)
+		c.AddStatus(c6HonorTapKey, 30*60, false)
 	}
 }
-
-func (c *char) c6Init() {}
 
 func (c *char) c6OnSwapIn() {
-	if !c.StatusIsActive(c6LoveKey) {
+	if !c.StatusIsActive(c6LoveSwapKey) {
 		return
 	}
-	c.DeleteStatus(c6LoveKey)
-	tl := c.TalentLvlBurst()
-	ai := c.sscOrGlimmer("Palestar Edict: Triumph (C6)", triumphSSC[tl]*2, triumphSSW[tl]*2)
-	c.Core.QueueAttack(ai, combat.NewCircleHitOnTarget(c.Core.Combat.PrimaryTarget(), nil, 7), 0, triumphHitmark)
+	c.DeleteStatus(c6LoveSwapKey)
+	c.queueTriumph("Palestar Edict: Triumph (C6)", 2)
 }
 
-func (c *char) c6HonorTap() bool {
-	if !c.StatusIsActive(c6HonorKey) || !c.honor() {
-		return false
+func (c *char) c6HonorTap() action.Info {
+	c.DeleteStatus(c6HonorTapKey)
+	n := maxDooms - 1
+	c.QueueCharTask(func() {
+		tl := c.TalentLvlBurst()
+		mult := 2.5 * c.c2HonorMult()
+		ai := c.sscOrGlimmer("Palestar Edict: Doom 3 (C6)", doomSSC[n][tl]*mult, doomSSW[n][tl]*mult)
+		c.c6AllUnits = true // the hit snapshots here
+		c.Core.QueueAttack(ai, combat.NewCircleHitOnTarget(c.Core.Combat.Player(), nil, 7), 0, 0)
+		c.c6AllUnits = false
+	}, doomHitmarks[n])
+	return action.Info{
+		Frames:          frames.NewAbilFunc(doomFrames[n]),
+		AnimationLength: doomFrames[n][action.InvalidAction],
+		CanQueueAfter:   doomFrames[n][action.ActionDash],
+		State:           action.SkillState,
 	}
-	c.DeleteStatus(c6HonorKey)
-	tl := c.TalentLvlBurst()
-	ai := c.sscOrGlimmer("Palestar Edict: Doom (C6)", doomSSC[2][tl]*2.5, doomSSW[2][tl]*2.5)
-	c.Core.QueueAttack(ai, combat.NewCircleHitOnTarget(c.Core.Combat.PrimaryTarget(), nil, 6), tapHitmark, tapHitmark)
-	return true
 }
-
-func (c *char) c6OnSealEnd() { c.DeleteStatus(c6HonorKey) }

@@ -131,12 +131,13 @@ func (c *char) Condition(fields []string) (any, error) {
 // canPurge: Will to Purge needs full Will and cannot be used in Royal Guard form.
 func (c *char) canPurge() bool { return c.anchorActive() && c.willFull() && c.form != formGuard }
 
-// Will to Purge can be used even while Scouring Anchor is on cooldown.
+// Will to Purge can be used even while Scouring Anchor is on cooldown. Off-field the full Will is spent by the Will
+// to Protect on entrance, so it is not ready there.
 func (c *char) ActionReady(a action.Action, p map[string]int) (bool, action.Failure) {
 	if c.protectF == c.Core.F {
 		return false, action.SwapCD // the Will to Protect animation starts next frame (see protect)
 	}
-	if a == action.ActionSkill && c.canPurge() {
+	if a == action.ActionSkill && c.canPurge() && c.Core.Player.Active() == c.Index() {
 		return true, action.NoFailure
 	}
 	return c.Character.ActionReady(a, p)

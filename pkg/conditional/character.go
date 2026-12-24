@@ -136,6 +136,9 @@ func evalCharacterAbil(c *core.Core, char *character.CharWrapper, act action.Act
 			return c.Player.SwapCD == 0 || c.Player.Active() == char.Index(), nil
 		}
 		// TODO: nil map may cause problems here??
+		if char.Sealed { // cannot be switched in (Anastasya)
+			return false, nil
+		}
 		ok, _ := char.ActionReady(act, nil)
 		return ok, nil
 	default:

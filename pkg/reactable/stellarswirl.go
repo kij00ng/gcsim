@@ -3,6 +3,7 @@ package reactable
 import (
 	"fmt"
 
+	"github.com/genshinsim/gcsim/pkg/core"
 	"github.com/genshinsim/gcsim/pkg/core/attacks"
 	"github.com/genshinsim/gcsim/pkg/core/attributes"
 	"github.com/genshinsim/gcsim/pkg/core/combat"
@@ -18,6 +19,11 @@ const (
 	sswOwnerKey              = "stellar-swirl-owner"
 	RadianceSwirlKey         = "radiance-stellar-swirl"
 	RadianceSwirlBonusDurKey = "radiance-stellar-swirl-bonus-dur"
+	StellarSwirlBonusMultKey = StellarSwirlKey + "-bonus-mult"  // Anastasya A4: reaction multiplier +x
+	SswInstantLevelKey       = StellarSwirlKey + "-instant-lvl" // Anastasya A4: new vortices start at Level 2
+	sswInstantLevelICDKey    = StellarSwirlKey + "-instant-lvl-icd"
+	sswLeveledKey            = StellarSwirlKey + "-leveled"
+	sswLevel2Stacks          = 3
 )
 
 func (r *Reactable) queueStellarSwirl(charIndex int, mod info.ReactionModKey) {
@@ -31,7 +37,7 @@ func (r *Reactable) queueStellarSwirl(charIndex int, mod info.ReactionModKey) {
 		ActorIndex:       charIndex,
 		DamageSrc:        r.self.Key(),
 		Abil:             "Stellar Swirl",
-		Mult:             0.75, // the swirl attack has 0.75x multiplier
+		Mult:             0.75 * (1 + r.core.Flags.Custom[StellarSwirlBonusMultKey]), // the swirl attack has 0.75x multiplier
 		AttackTag:        attacks.AttackTagReactionStellarSwirl,
 		ICDTag:           attacks.ICDTagNone,
 		ICDGroup:         attacks.ICDGroupDefault,
@@ -150,6 +156,24 @@ func (r *Reactable) addSSwStack() {
 
 func (r *Reactable) sswStacks() int {
 	return min(int(r.core.Flags.Custom[sswStackKey]), sswMaxStacks)
+}
+
+// sswLevelStacks is the stack count used for the level (damage and radius) of the vortex.
+func (r *Reactable) sswLevelStacks() int {
+	stacks := r.sswStacks()
+	if r.core.Flags.Custom[sswLeveledKey] == 1 {
+		return max(stacks, sswLevel2Stacks)
+	}
+	return stacks
+}
+
+// raiseNewVortex: a new Stellar or Wandering Vortex is raised to Level 2 at once, at most once per second.
+func raiseNewVortex(c *core.Core) {
+	if c.Flags.Custom[SswInstantLevelKey] == 0 || c.Status.Duration(sswInstantLevelICDKey) > 0 {
+		return
+	}
+	c.Status.Add(sswInstantLevelICDKey, 60)
+	c.Flags.Custom[sswLeveledKey] = 1
 }
 
 func (r *Reactable) setSSwOwner(char int) {

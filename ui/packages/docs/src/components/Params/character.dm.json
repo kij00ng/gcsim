@@ -318,6 +318,13 @@
       "desc": "Frames to hold bunny for (for throwing). Default 0 frames."
     }
   ],
+  "anastasya": [
+    {
+      "ability": "skill",
+      "param": "hold",
+      "desc": "0 for Tap (default), 1 for Hold. A tap while a member is unsealed (Honor) casts Palestar Edict Doom."
+    }
+  ],
   "aratakiitto": [
     {
       "ability": "low_plunge",

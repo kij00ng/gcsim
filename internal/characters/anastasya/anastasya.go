@@ -13,16 +13,23 @@ import (
 
 // Anastasya (7.3, 5-star Cryo bow).
 //
-// Talent values come from the 7.3 datamine. Frames, particles, hitboxes and the Sealed mechanic are ESTIMATES
-// (no frame data or ability configs were published yet).
+// Talent values and ICD groups come from the 7.3 datamine. Frames, hitlag and the Seal gauge follow the KQM edition
+// of gcsim (github.com/KQM-git/kqmsim, AGPL-3.0) and the in-game re-measurement in
+// github.com/Florian-Audouard/kqmsim/pull/6, checked against 60 fps release footage (youtu.be/x3xNgzYw0mU with
+// controller overlay, youtu.be/PWAZefUmFuM). The Hold E and Honor Burst hits and the N5 Seal timing are
+// read from that footage.
 //
 // Model:
 //   - Tap E: Blessing of Love + Palestar Crown (20s, 2 Cryo hits every 2s around the active character's target).
-//     Hold E (hold=1): Blessing of Honor (15s): Normal Attacks become the 5-hit Blessed Spear string.
+//     Hold E (hold=1): Blessing of Honor (15s, ends when she leaves the field): Normal Attacks become the 5-hit
+//     Blessed Spear string.
 //   - Q with Love: pauses the Crown for 20s, party Stellar Glimmer DMG up, the Crown adds a Stellar-Conduct hit.
-//     If Anastasya leaves the field during it she is Sealed until it ends; then E becomes Palestar Edict: Triumph.
-//   - Q with Honor: pauses Honor for 14s and Seals the other party members for 14s; then E becomes Palestar
-//     Edict: Doom.
+//     If Anastasya leaves the field during it she is Sealed (cannot be switched in); when the Seal ends, switching
+//     her in casts Palestar Edict: Triumph by itself.
+//   - Q with Honor: pauses Honor for 14s and Seals the other party members; when the Seal ends each of them allows
+//     one Palestar Edict: Doom (E, up to 3, each stronger than the last).
+//   - Seal gauge: 100 (Love) / 120 (Honor), -1 every 12 frames. Love: -2 per Stellar Glimmer hit on an opponent.
+//     Honor: -10/20/20/30/30 per Blessed Spear attack 1-5, whether it hits or not.
 //   - Radiance: Stellar-Conduct inside a Polestar Field, Stellar Swirl for 8s after a Stellar Swirl. Hits that
 //     become "Stellar Glimmer" use the Stellar-Conduct value in a Polestar Field, otherwise the Stellar Swirl one.
 
@@ -41,20 +48,23 @@ const (
 	loveBurstKey  = "anastasya-new-world"
 	honorBurstKey = "anastasya-evernight"
 	triumphKey    = "anastasya-triumph-ready"
-	doomKey       = "anastasya-doom-ready"
 	accoladeKey   = "anastasya-accolades"
-	unsealDur     = 10 * 60 // ESTIMATE: how long the Unsealing skill stays usable
+	triumphDur    = 20 * 60
 )
 
 type char struct {
 	*tmpl.Character
-	bless          blessing
-	crownSrc       int
-	selfSealed     bool
-	selfSealEnd    int // frame the self-Seal ended (-1 = never)
-	othersSealEnd  int // frame the Honor Seal ends/ended (-1 = never)
-	othersSealFrom int
-	a1             a1State
+	bless      blessing
+	crownSrc   int
+	sealGauge  float64 // > 0 while someone is Sealed
+	sealSelf   bool    // the running Seal is Anastasya's own (Love)
+	sealSrc    int
+	loveToSeal bool               // leaving the field Seals her (once per To the New World)
+	sealEnd    [info.MaxChars]int // frame each member's last Seal ended (-1 = never)
+	triumphF   int
+	doomsReady int
+	doomStage  int
+	c6AllUnits bool // C6 Honor hit: counts the Accolades of every member
 }
 
 func NewChar(s *core.Core, w *character.CharWrapper, _ info.CharacterProfile) error {
@@ -65,19 +75,21 @@ func NewChar(s *core.Core, w *character.CharWrapper, _ info.CharacterProfile) er
 	c.BurstCon = 3
 	c.SkillCon = 5
 	c.crownSrc = -1
-	c.selfSealEnd = -1
-	c.othersSealEnd = -1
+	c.sealSrc = -1
+	c.triumphF = -1
+	for i := range c.sealEnd {
+		c.sealEnd[i] = -1
+	}
 	w.Character = &c
 	return nil
 }
 
 func (c *char) Init() error {
 	c.stellarInit()
-	c.swapHooks()
+	c.sealInit()
 	c.a1Init()
 	c.a4Init()
 	c.c2Init()
-	c.c6Init()
 	return nil
 }
 
@@ -94,9 +106,11 @@ func (c *char) Condition(fields []string) (any, error) {
 	case "triumph":
 		return c.StatusIsActive(triumphKey), nil
 	case "doom":
-		return c.StatusIsActive(doomKey), nil
+		return c.doomsReady, nil
 	case "sealed":
-		return c.othersSealed(), nil
+		return c.sealGauge > 0 && !c.sealSelf, nil
+	case "selfsealed":
+		return c.sealGauge > 0 && c.sealSelf, nil
 	default:
 		return c.Character.Condition(fields)
 	}
@@ -107,4 +121,11 @@ func (c *char) NextQueueItemIsValid(k keys.Char, a action.Action, p map[string]i
 		return errors.New("anastasya cannot aim while holding the Blessing of Honor")
 	}
 	return c.Character.NextQueueItemIsValid(k, a, p)
+}
+
+func (c *char) AnimationStartDelay(k info.AnimationDelayKey) int {
+	if k == info.AnimationXingqiuN0StartDelay {
+		return 17
+	}
+	return c.Character.AnimationStartDelay(k)
 }

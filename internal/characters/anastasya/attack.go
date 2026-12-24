@@ -13,27 +13,25 @@ import (
 
 const normalHitNum = 5
 
-// ESTIMATES (no frame data yet): bow string and the Blessed Spear string.
 var (
 	bowFrames     [][]int
-	bowHitmarks   = [][]int{{16}, {17}, {16, 26}, {18, 24, 30}, {34}}
+	bowHitmarks   = [][]int{{17}, {25}, {11, 26}, {15, 24, 35}, {17}}
 	spearFrames   [][]int
-	spearHitmarks = [][]int{{18}, {14, 26}, {28}, {12, 22, 32}, {14, 26, 40}}
-	spearRadius   = []float64{2.5, 2.5, 3, 3, 3.5}
+	spearHitmarks = [][]int{{8}, {6, 20}, {14}, {19, 34, 42}, {41, 50, 59}}
+	spearHalt     = []float64{0.02, 0.03, 0.03, 0.03, 0.03}
+	// N5 lowers the Seal gauge with its first hit, the others when they start
+	spearSealDelay = []int{0, 0, 0, 0, 41}
+	spearSeal      = []float64{10, 20, 20, 30, 30}
 )
 
 func init() {
 	bowFrames = make([][]int, normalHitNum)
 	spearFrames = make([][]int, normalHitNum)
-	bowNext := []int{24, 26, 38, 44, 62}
-	spearNext := []int{30, 40, 40, 48, 70}
+	bowNext := []int{35, 26, 39, 44, 52}
+	spearNext := []int{14, 28, 26, 40, 80}
 	for i := 0; i < normalHitNum; i++ {
-		b := bowHitmarks[i][len(bowHitmarks[i])-1]
-		bowFrames[i] = frames.InitNormalCancelSlice(b, bowNext[i]+8)
-		bowFrames[i][action.ActionAttack] = bowNext[i]
-		s := spearHitmarks[i][len(spearHitmarks[i])-1]
-		spearFrames[i] = frames.InitNormalCancelSlice(s, spearNext[i]+8)
-		spearFrames[i][action.ActionAttack] = spearNext[i]
+		bowFrames[i] = frames.InitNormalCancelSlice(bowHitmarks[i][len(bowHitmarks[i])-1], bowNext[i])
+		spearFrames[i] = frames.InitNormalCancelSlice(spearHitmarks[i][len(spearHitmarks[i])-1], spearNext[i])
 	}
 }
 
@@ -79,25 +77,34 @@ func (c *char) spearAttack() action.Info {
 	hits := spearHitmarks[n]
 	for j, hm := range hits {
 		ai := info.AttackInfo{
-			ActorIndex:     c.Index(),
-			Abil:           fmt.Sprintf("Blessed Spear %v", n),
-			AttackTag:      attacks.AttackTagNormal,
-			ICDTag:         attacks.ICDTagNormalAttack,
-			ICDGroup:       attacks.ICDGroupDefault,
-			StrikeType:     attacks.StrikeTypeSlash,
-			Element:        attributes.Cryo,
-			Durability:     25,
-			IgnoreInfusion: true,
-			Mult:           spear[n][c.TalentLvlSkill()],
+			ActorIndex:       c.Index(),
+			Abil:             fmt.Sprintf("Blessed Spear %v", n),
+			AttackTag:        attacks.AttackTagNormal,
+			ICDTag:           attacks.ICDTagAnastasyaHonorNA,
+			ICDGroup:         attacks.ICDGroupAnastasyaHonorNA,
+			StrikeType:       attacks.StrikeTypePierce,
+			Element:          attributes.Cryo,
+			Durability:       25,
+			IgnoreInfusion:   true,
+			HitlagFactor:     0.01,
+			HitlagHaltFrames: spearHalt[n] * 60,
+			IsDeployable:     n == 4,
+			Mult:             spear[n][c.TalentLvlSkill()],
 		}
 		if j == len(hits)-1 {
 			if g, ok := c.glimmer(ai.Abil, spearSSC[n][c.TalentLvlSkill()], spearSSW[n][c.TalentLvlSkill()]); ok {
+				g.HitlagFactor, g.HitlagHaltFrames, g.IsDeployable = ai.HitlagFactor, ai.HitlagHaltFrames, ai.IsDeployable
 				ai = g
 			}
 		}
 		ai.Mult *= c.c2HonorMult()
-		ap := combat.NewCircleHitOnTarget(c.Core.Combat.PrimaryTarget(), nil, spearRadius[n])
+		ap := combat.NewCircleHitOnTargetFanAngle(c.Core.Combat.Player(), info.Point{Y: -0.5}, 5, 180)
 		c.Core.QueueAttack(ai, ap, hm, hm)
+	}
+	if d := spearSealDelay[n]; d == 0 {
+		c.honorSealHit(spearSeal[n])
+	} else {
+		c.QueueCharTask(func() { c.honorSealHit(spearSeal[n]) }, d)
 	}
 	defer c.AdvanceNormalIndex()
 	last := hits[len(hits)-1]
