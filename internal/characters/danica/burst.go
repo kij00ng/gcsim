@@ -12,7 +12,7 @@ import (
 	"github.com/genshinsim/gcsim/pkg/reactable"
 )
 
-// Measured on about 75 bursts in 13 release videos: the HUD returns 99-100f after the press and the first hit lands
+// Measured on 75 bursts in 12 release videos: the HUD returns 99-100f after the press and the first hit lands
 // at 102f, then +8, +17, +31, +62 (damage log). The special skill was used from 102f and the first Normal Attack hit
 // fits a start at 100-104f. Swap: never before 116f (116, 116, 117, 118, 120, 120 in the fastest ones), and the
 // remaining hits still land after it. ESTIMATE: dash and jump (as the skill).
