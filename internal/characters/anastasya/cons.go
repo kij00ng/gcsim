@@ -131,7 +131,7 @@ func (c *char) c6HonorTap() action.Info {
 	return action.Info{
 		Frames:          frames.NewAbilFunc(doomFrames[n]),
 		AnimationLength: doomFrames[n][action.InvalidAction],
-		CanQueueAfter:   doomFrames[n][action.ActionDash],
+		CanQueueAfter:   doomFrames[n][action.ActionSkill],
 		State:           action.SkillState,
 	}
 }

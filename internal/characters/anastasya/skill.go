@@ -14,14 +14,15 @@ import (
 const (
 	tapHitmark     = 17
 	tapCDStart     = 14
-	holdHitmark    = 40 // footage; the Blessing and the CD start at holdStart
+	holdHitmark    = 45 // the Blessing and the CD start at holdStart
 	holdStart      = 15
 	skillCD        = 15 * 60
 	crownDur       = 20 * 60
 	honorDur       = 15 * 60
-	crownFirst     = 139 // from the cast
-	crownInterval  = 118
-	crownGap       = 4 // second hit of a Crown attack
+	crownFirst     = 158 // from the cast
+	crownInterval  = 122
+	crownGap       = 6  // second hit of a Crown attack
+	crownBurstGap  = 20 // hit added by To the New World
 	particleCount  = 5
 	particleICDKey = "anastasya-particle-icd"
 	triumphHitmark = 28
@@ -37,12 +38,18 @@ var (
 	doomHitmarks  = [maxDooms]int{35, 24, 74}
 )
 
+// Cancels, Crown timing and particle count are from 60 fps release videos (7 players): the frame the skill icon
+// unlocks, the burst cutscene starts, the icons change to the next character or the next damage number shows.
+// Tap to swap is from 2 casts. Cancels that never show up in them use the earliest one that does.
 func init() {
-	tapFrames = frames.InitAbilSlice(35)
-	holdFrames = frames.InitAbilSlice(55)
+	tapFrames = frames.InitAbilSlice(40)
+	tapFrames[action.ActionSwap] = 60
+	holdFrames = frames.InitAbilSlice(53)
+	holdFrames[action.ActionBurst] = 52
 	triumphFrames = frames.InitAbilSlice(26)
-	doomFrames[0] = frames.InitAbilSlice(41)
-	doomFrames[1] = frames.InitAbilSlice(52)
+	doomFrames[0] = frames.InitAbilSlice(40)
+	doomFrames[0][action.ActionSkill] = 38
+	doomFrames[1] = frames.InitAbilSlice(44)
 	doomFrames[2] = frames.InitAbilSlice(100)
 }
 
@@ -106,7 +113,7 @@ func (c *char) skillHold() action.Info {
 	return action.Info{
 		Frames:          frames.NewAbilFunc(holdFrames),
 		AnimationLength: holdFrames[action.InvalidAction],
-		CanQueueAfter:   holdFrames[action.ActionDash],
+		CanQueueAfter:   holdFrames[action.ActionBurst],
 		State:           action.SkillState,
 	}
 }
@@ -184,7 +191,7 @@ func (c *char) crownTick(src int) func() {
 		c.Core.QueueAttack(second, ap, crownGap, crownGap)
 		if c.StatusIsActive(loveBurstKey) {
 			btl := c.TalentLvlBurst()
-			c.Core.QueueAttack(c.sscOrGlimmer("Palestar Crown (New World)", burstCrownSSC[btl], burstCrownSSW[btl]), ap, crownGap, crownGap)
+			c.Core.QueueAttack(c.sscOrGlimmer("Palestar Crown (New World)", burstCrownSSC[btl], burstCrownSSW[btl]), ap, crownBurstGap, crownBurstGap)
 		}
 		c.Core.Tasks.Add(c.crownTick(src), crownInterval)
 	}
@@ -226,7 +233,7 @@ func (c *char) doom() action.Info {
 	return action.Info{
 		Frames:          frames.NewAbilFunc(doomFrames[n]),
 		AnimationLength: doomFrames[n][action.InvalidAction],
-		CanQueueAfter:   doomFrames[n][action.ActionDash],
+		CanQueueAfter:   doomFrames[n][action.ActionSkill],
 		State:           action.SkillState,
 	}
 }

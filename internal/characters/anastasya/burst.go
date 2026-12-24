@@ -12,6 +12,7 @@ import (
 )
 
 const (
+	loveStart    = 100 // To the New World is active before the earliest swap
 	loveHitmark  = 105
 	honorSealF   = 100
 	honorHitmark = 109 // footage: 8 to 9 frames before the next Normal Attack lands (KQM: 116)
@@ -27,6 +28,7 @@ var (
 
 func init() {
 	loveFrames = frames.InitAbilSlice(109)
+	loveFrames[action.ActionSwap] = 103 // footage: the next character is on field when the cutscene ends (101 to 104)
 	honorBurstFrames = frames.InitAbilSlice(108)
 	honorBurstFrames[action.ActionSwap] = 106
 }
@@ -70,11 +72,11 @@ func (c *char) burstLove() action.Info {
 		c.AddStatus(loveBurstKey, loveDur, false)
 		c.loveToSeal = true
 		c.glimmerBuff(burstGlimmer[c.TalentLvlBurst()])
-	}, loveHitmark)
+	}, loveStart)
 	return action.Info{
 		Frames:          frames.NewAbilFunc(loveFrames),
 		AnimationLength: loveFrames[action.InvalidAction],
-		CanQueueAfter:   loveFrames[action.ActionDash],
+		CanQueueAfter:   loveFrames[action.ActionSwap],
 		State:           action.BurstState,
 	}
 }
