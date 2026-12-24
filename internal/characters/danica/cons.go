@@ -23,10 +23,8 @@ func (c *char) c1OnSpecial() {
 	c.AddEnergy("danica-c1", 20)
 }
 
-// c2Protect: the "Will to Protect on entering combat" part is not modeled (the sim is always in combat).
-func (c *char) c2Protect() bool { return false }
-
-// c2OnAnchor: 10 Raise a Chorus stacks for every party member when the Storm Anchor is summoned.
+// c2OnAnchor: 10 Raise a Chorus stacks for every party member when the Storm Anchor is summoned or its duration is
+// reset. Not modeled: Will to Protect on entering combat and the hold Will to Purge (the sim is always in combat).
 func (c *char) c2OnAnchor() {
 	if c.Base.Cons < 2 {
 		return
@@ -62,13 +60,20 @@ func (c *char) c2Init() {
 	}, "danica-c2-chorus")
 }
 
-// c4: Cleaner also creates a Royal Aegis (until she leaves the form); the shielded active character's
+// c4: Cleaner also creates a Royal Aegis (until she leaves the form or the field); the shielded active character's
 // Stellar-Conduct DMG gives the other party members 3 Energy (3.5s ICD).
 func (c *char) c4OnCleaner() {
 	if c.Base.Cons < 4 {
 		return
 	}
 	c.addAegis(3600 * 60)
+}
+
+func (c *char) c4OnLeaveField() {
+	if c.form == formCleaner && c.aegis != nil {
+		c.aegis.Expires = c.Core.F
+		c.aegis = nil
+	}
 }
 
 func (c *char) c4Init() {

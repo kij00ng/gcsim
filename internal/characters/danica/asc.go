@@ -62,7 +62,7 @@ func (c *char) a4Stacks() int {
 	if c.Base.Ascension < 4 || c.form != formCleaner {
 		return 0
 	}
-	return c.purgeStacks
+	return min(c.purges, 3)
 }
 
 func (c *char) a4Init() {
@@ -95,5 +95,3 @@ func (c *char) a4Init() {
 		},
 	})
 }
-
-func (c *char) a4OnProtect() {}

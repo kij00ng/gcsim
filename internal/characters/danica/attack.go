@@ -13,27 +13,35 @@ import (
 
 const normalHitNum = 4
 
-// ESTIMATES: generic claymore timing (no frame data yet).
+// Measured from the damage log (hit to hit, attack speed +0%): N1-N2 40f, N2-N3a 47f, N3a-N3b 18f, N3b-N4 61f;
+// N4-N4 57-60f at +60%. Those gaps include hitlag (about 5f per hit,
+// from N4 hit to Will to Purge hit 45-52f with a 44f hitmark).
+// The special skill, Burst, dash and swap cancel right after the hit; N3 can be cancelled after its first hit.
 var (
 	attackFrames   [][]int
-	attackHitmarks = [][]int{{26}, {30}, {24, 38}, {46}}
+	attackHitmarks = [][]int{{24}, {26}, {35, 48}, {34}}
 	attackRadius   = []float64{2.2, 2.2, 2.5, 3}
 )
 
 func init() {
 	attackFrames = make([][]int, normalHitNum)
-	next := []int{48, 52, 62, 90}
+	next := []int{33, 33, 70, 82}
 	for i := range attackFrames {
-		last := attackHitmarks[i][len(attackHitmarks[i])-1]
-		attackFrames[i] = frames.InitNormalCancelSlice(last, next[i]+10)
+		attackFrames[i] = frames.InitNormalCancelSlice(attackHitmarks[i][0]+1, next[i]+10)
 		attackFrames[i][action.ActionAttack] = next[i]
-		attackFrames[i][action.ActionCharge] = last + 8
+		attackFrames[i][action.ActionCharge] = next[i]
+		attackFrames[i][action.ActionWalk] = next[i] + 10
 	}
 }
 
 func (c *char) Attack(p map[string]int) (action.Info, error) {
-	n := c.NormalCounter
 	anchor := c.anchorActive()
+	if anchor && c.NormalCounter < c.skippedHits() {
+		c.NormalCounter = c.skippedHits()
+	}
+	n := c.NormalCounter
+	spd := c.Stat(attributes.AtkSpd)
+	started := c.Core.F
 	for j, hm := range attackHitmarks[n] {
 		ai := info.AttackInfo{
 			ActorIndex:         c.Index(),
@@ -47,7 +55,7 @@ func (c *char) Attack(p map[string]int) (action.Info, error) {
 			Durability:         25,
 			Mult:               attack[n][c.TalentLvlAttack()],
 			HitlagFactor:       0.01,
-			HitlagHaltFrames:   0.08 * 60,
+			HitlagHaltFrames:   0.02 * 60,
 			CanBeDefenseHalted: true,
 		}
 		var cb info.AttackCBFunc
@@ -58,21 +66,31 @@ func (c *char) Attack(p map[string]int) (action.Info, error) {
 			ai.Mult = anchorNA[n][c.TalentLvlSkill()]
 			cb = c.ownWillCB()
 		}
-		_ = j
 		c.QueueCharTask(func() {
+			// N3's second hit is lost when the first one is cancelled
+			if j > 0 && (c.Core.Player.Active() != c.Index() || c.Core.Player.CurrentState() != action.NormalAttackState || c.Core.Player.CurrentStateStart() != started) {
+				return
+			}
 			c.Core.QueueAttack(ai, combat.NewCircleHitOnTarget(c.Core.Combat.Player(), info.Point{Y: 1}, attackRadius[n]), 0, 0, cb)
-		}, hm)
+		}, frames.AtkSpdAdjust(hm, spd))
 	}
 	defer c.AdvanceNormalIndex()
-	last := attackHitmarks[n][len(attackHitmarks[n])-1]
 	return action.Info{
 		Frames: func(next action.Action) int {
-			return frames.AtkSpdAdjust(attackFrames[n][next], c.Stat(attributes.AtkSpd))
+			return frames.AtkSpdAdjust(attackFrames[n][next], spd)
 		},
 		AnimationLength: attackFrames[n][action.InvalidAction],
-		CanQueueAfter:   last,
+		CanQueueAfter:   frames.AtkSpdAdjust(attackHitmarks[n][0]+1, spd),
 		State:           action.NormalAttackState,
 	}, nil
+}
+
+// skippedHits: each Will to Purge removes one more hit from the front of the string (max 3, only N4 is left).
+func (c *char) skippedHits() int {
+	if c.form != formCleaner {
+		return 0
+	}
+	return min(c.purges, normalHitNum-1)
 }
 
 // ownWillCB: Storm Anchor Normal Attack hits fill Will to Cleanse (once per attack action).

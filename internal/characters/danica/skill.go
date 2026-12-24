@@ -12,39 +12,51 @@ import (
 	"github.com/genshinsim/gcsim/pkg/core/player/shield"
 )
 
-// ESTIMATES (no frame data yet).
+// Measured: E press to hit 24f, E hit to N1 hit 38f; Will to Purge press to hit 44f, purge to purge 59f, purge hit to
+// the next Normal Attack hit 59-63f; Will to Protect swap to hit 53f, Burst possible about 8f after it.
+// ESTIMATE: dash, jump and swap cancels, particle cooldown (Will to Protect gives none shortly after E, but does 16s
+// later).
 const (
 	skillHitmark   = 24
-	purgeHitmark   = 30
-	protectHitmark = 18
+	purgeHitmark   = 44
+	protectHitmark = 53
 	skillCD        = 18 * 60
-	particleCount  = 4
+	particleCount  = 5
+	particleICD    = 10 * 60
 	particleICDKey = "danica-particle-icd"
 )
 
 var (
-	skillFrames []int
-	purgeFrames []int
+	skillFrames   []int
+	purgeFrames   []int
+	protectFrames []int
 )
 
 func init() {
 	skillFrames = frames.InitAbilSlice(46)
-	skillFrames[action.ActionAttack] = 40
-	skillFrames[action.ActionBurst] = 40
+	skillFrames[action.ActionAttack] = 38
+	skillFrames[action.ActionBurst] = 38
 	skillFrames[action.ActionDash] = 30
 	skillFrames[action.ActionJump] = 30
 	skillFrames[action.ActionSwap] = 38
 
-	purgeFrames = frames.InitAbilSlice(55)
-	purgeFrames[action.ActionAttack] = 48
-	purgeFrames[action.ActionBurst] = 48
-	purgeFrames[action.ActionDash] = 36
-	purgeFrames[action.ActionJump] = 36
-	purgeFrames[action.ActionSwap] = 46
+	purgeFrames = frames.InitAbilSlice(81)
+	purgeFrames[action.ActionSkill] = 59
+	purgeFrames[action.ActionBurst] = 59
+	purgeFrames[action.ActionDash] = 59
+	purgeFrames[action.ActionJump] = 59
+	purgeFrames[action.ActionSwap] = 59
+
+	protectFrames = frames.InitAbilSlice(90)
+	protectFrames[action.ActionSkill] = 61
+	protectFrames[action.ActionBurst] = 61
+	protectFrames[action.ActionDash] = 61
+	protectFrames[action.ActionJump] = 61
+	protectFrames[action.ActionSwap] = 61
 }
 
 func (c *char) Skill(p map[string]int) (action.Info, error) {
-	if c.anchorActive() && c.willFull() {
+	if c.canPurge() {
 		return c.purge(1), nil
 	}
 	ai := info.AttackInfo{
@@ -78,6 +90,7 @@ func (c *char) summonAnchor() {
 	c.AddStatus(anchorKey, anchorDur, false)
 	c.anchorSrc = c.Core.F
 	c.will = 0
+	c.leaveForm()
 	c.c2OnAnchor()
 	c.shredTick(c.anchorSrc)()
 }
@@ -86,7 +99,7 @@ func (c *char) particleCB(a info.AttackCB) {
 	if a.Target.Type() != info.TargettableEnemy || c.StatusIsActive(particleICDKey) {
 		return
 	}
-	c.AddStatus(particleICDKey, 3*60, true)
+	c.AddStatus(particleICDKey, particleICD, true)
 	c.Core.QueueParticle(c.Base.Key.String(), particleCount, attributes.Electro, c.ParticleDelay)
 }
 
@@ -116,9 +129,13 @@ func (c *char) purge(mult float64) action.Info {
 	}
 	snapCB := c.c6PurgeCrit()
 	c.Core.QueueAttack(ai, combat.NewCircleHitOnTarget(c.Core.Combat.PrimaryTarget(), nil, 5), purgeHitmark, purgeHitmark, snapCB)
-	c.purgeStacks = min(c.purgeStacks+1, 3)
+	c.purges++
+	if c.purges >= maxPurges {
+		src := c.anchorSrc
+		c.QueueCharTask(func() { c.breakAnchor(src) }, purgeHitmark+1)
+	}
 	c.c1OnSpecial()
-	c.Core.Log.NewEvent("danica will to purge", glog.LogCharacterEvent, c.Index()).Write("a4_stacks", c.purgeStacks)
+	c.Core.Log.NewEvent("danica will to purge", glog.LogCharacterEvent, c.Index()).Write("purges", c.purges)
 	return action.Info{
 		Frames:          frames.NewAbilFunc(purgeFrames),
 		AnimationLength: purgeFrames[action.InvalidAction],
@@ -127,32 +144,56 @@ func (c *char) purge(mult float64) action.Info {
 	}
 }
 
+// breakAnchor: the 5th Will to Purge breaks the Storm Anchor and ends the Cleaner form.
+func (c *char) breakAnchor(src int) {
+	if c.anchorSrc != src {
+		return
+	}
+	c.DeleteStatus(anchorKey)
+	c.will = 0
+	c.leaveForm()
+}
+
 func (c *char) enterCleaner() {
 	if c.form == formCleaner {
 		return
 	}
 	c.leaveForm()
 	c.form = formCleaner
-	c.purgeStacks = 0
 	if c.StatusIsActive(burstBuffKey) {
 		c.will = willMax // Rite: Cleaner fills Will to Cleanse
 	}
 	c.c4OnCleaner()
 }
 
-// protect: Will to Protect (swap-in, full Will) -> Maid: Royal Guard with the Royal Aegis.
+// protect: Will to Protect (swap-in, full Will) -> Maid: Royal Guard with the Royal Aegis. It resets the Anchor's
+// duration and locks Danica in its animation.
 func (c *char) protect() {
 	c.will = 0
 	c.AddStatus(protectCDKey, protectCD, false)
-	c.leaveForm()
+	c.AddStatus(anchorKey, anchorDur, false)
 	c.form = formGuard
-	c.AddStatus(guardKey, guardDur, false)
 	ai := c.sscAI("Will to Protect", protect[c.TalentLvlSkill()])
-	c.Core.QueueAttack(ai, combat.NewCircleHitOnTarget(c.Core.Combat.Player(), nil, 6), protectHitmark, protectHitmark)
-	c.addAegis(guardDur)
+	c.Core.QueueAttack(ai, combat.NewCircleHitOnTarget(c.Core.Combat.Player(), nil, 6), protectHitmark, protectHitmark, c.particleCB)
+	c.addAegis(anchorDur)
 	c.c1OnSpecial()
-	c.a4OnProtect()
+	c.c2OnAnchor()
 	c.Core.Log.NewEvent("danica will to protect", glog.LogCharacterEvent, c.Index())
+
+	// the swap action is still being ticked here, so take over the animation on the next frame
+	c.protectF = c.Core.F
+	c.Core.Tasks.Add(func() {
+		if c.Core.Player.Active() != c.Index() {
+			return
+		}
+		c.Core.Player.SetActionUsed(c.Index(), action.ActionSkill, &action.Info{
+			Frames:              frames.NewAbilFunc(protectFrames),
+			AnimationLength:     protectFrames[action.InvalidAction],
+			CanQueueAfter:       protectFrames[action.ActionBurst],
+			State:               action.SkillState,
+			FramePausedOnHitlag: c.FramePausedOnHitlag,
+		})
+	}, 1)
 }
 
 func (c *char) addAegis(dur int) {
@@ -170,21 +211,20 @@ func (c *char) addAegis(dur int) {
 	c.Core.Player.Shields.Add(c.aegis)
 }
 
+// leaveForm: the Rite enhancements and the Aegis end together with the form.
 func (c *char) leaveForm() {
-	switch c.form {
-	case formGuard:
-		c.DeleteStatus(guardKey)
-	case formCleaner:
-		c.purgeStacks = 0
+	if c.form != formNone {
+		c.DeleteStatus(burstBuffKey)
 	}
 	if c.aegis != nil {
 		c.aegis.Expires = c.Core.F
 		c.aegis = nil
 	}
+	c.purges = 0
 	c.form = formNone
 }
 
-func (c *char) inGuard() bool { return c.form == formGuard && c.StatusIsActive(guardKey) }
+func (c *char) inGuard() bool { return c.form == formGuard && c.anchorActive() }
 
 // anchorHooks: coordinated attack and Will from other characters' Electro/Cryo hits; form expiry.
 func (c *char) anchorHooks() {
@@ -223,28 +263,24 @@ func (c *char) anchorHooks() {
 	}, "danica-anchor-hit")
 
 	c.Core.Events.Subscribe(event.OnTick, func(...any) {
-		if c.form == formGuard && !c.StatusIsActive(guardKey) {
+		if c.form != formNone && !c.anchorActive() {
 			c.leaveForm()
 		}
 	}, "danica-form-tick")
 }
 
-// swapHooks: Will to Protect on swap-in with full Will; Cleaner ends when Danica leaves the field.
+// swapHooks: Will to Protect on swap-in with full Will. The Cleaner form stays for the rest of the Anchor, so it
+// blocks Will to Protect.
 func (c *char) swapHooks() {
 	c.Core.Events.Subscribe(event.OnCharacterSwap, func(args ...any) {
 		prev := args[0].(int)
 		next := args[1].(int)
-		if prev == c.Index() && c.form == formCleaner {
-			c.leaveForm()
+		if prev == c.Index() {
+			c.c4OnLeaveField()
 		}
-		if next != c.Index() {
+		if next != c.Index() || !c.anchorActive() || !c.willFull() || c.form == formCleaner || c.StatusIsActive(protectCDKey) {
 			return
 		}
-		if !c.anchorActive() || c.StatusIsActive(protectCDKey) {
-			return
-		}
-		if c.willFull() || c.c2Protect() {
-			c.protect()
-		}
+		c.protect()
 	}, "danica-swap")
 }

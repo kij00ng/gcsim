@@ -12,21 +12,22 @@ import (
 	"github.com/genshinsim/gcsim/pkg/reactable"
 )
 
-// ESTIMATES: 5 hits after a short cast (no frame data yet).
+// Measured: press to first hit 106f (cutscene included), then +8, +17, +31, +62; the special skill can follow 4f
+// after the last hit. ESTIMATE: the other cancels.
 var (
 	burstFrames   []int
-	burstHitmarks = []int{70, 82, 94, 106, 126}
+	burstHitmarks = []int{106, 114, 123, 137, 168}
 )
 
 const burstDur = 20 * 60
 
 func init() {
-	burstFrames = frames.InitAbilSlice(135)
-	burstFrames[action.ActionAttack] = 128
-	burstFrames[action.ActionSkill] = 128
-	burstFrames[action.ActionDash] = 128
-	burstFrames[action.ActionJump] = 128
-	burstFrames[action.ActionSwap] = 127
+	burstFrames = frames.InitAbilSlice(185)
+	burstFrames[action.ActionAttack] = 180
+	burstFrames[action.ActionSkill] = 172
+	burstFrames[action.ActionDash] = 172
+	burstFrames[action.ActionJump] = 172
+	burstFrames[action.ActionSwap] = 172
 }
 
 func (c *char) radiance() bool { return c.StatusIsActive(reactable.PolestarFieldKey) }

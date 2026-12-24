@@ -14,17 +14,19 @@ import (
 
 // Danica (7.3, 5-star Electro claymore).
 //
-// Talent values come from the 7.3 datamine. Frames, the Will to Cleanse cap and gains, how long the Attendant
-// Forms last, particles and hitboxes are ESTIMATES (no frame data or ability configs were published yet).
+// Talent values come from the 7.3 datamine. Frames and mechanics were read from release footage: a 60 fps C0 guide
+// with an on-screen damage log (youtu.be/aLBahz6OIGo) and a kit showcase (youtu.be/z0fVNf2zIMM). Values marked
+// ESTIMATE could not be seen there (Charged Attack, plunges, hitlag, hitboxes, some cancels).
 //
 // Model:
 //   - Storm Anchor (E, 25s, not refreshed by a recast) follows the active character. Off-field: the active
-//     character's Electro/Cryo hits trigger a coordinated attack (1.5s ICD) and fill Will to Cleanse.
-//     On-field: Normal Attacks become the 4-hit Storm Anchor string (Electro), no Charged Attack.
-//   - Full Will: swapping Danica in triggers Will to Protect (Royal Guard form, Royal Aegis shield, 16s CD);
-//     pressing E on-field uses Will to Purge (Cleaner form).
-//   - Royal Guard lasts until the Aegis ends (estimate 20s) or Danica enters Cleaner; Cleaner lasts until she
-//     leaves the field.
+//     character's Electro/Cryo hits trigger a coordinated attack (1.5s ICD) and give 50 Will to Cleanse.
+//     On-field: Normal Attacks become the 4-hit Storm Anchor string (Electro, 25 Will each), no Charged Attack.
+//   - Full Will (100): swapping Danica in triggers Will to Protect (Royal Guard form, Royal Aegis shield, 16s CD,
+//     refreshes the Anchor); pressing E on-field uses Will to Purge (Cleaner form).
+//   - The first special skill fixes the form for as long as the Anchor lasts (no Royal Guard -> Cleaner at C0).
+//   - Every Will to Purge removes one more hit from the front of the Normal Attack string (max 3). The 5th one
+//     breaks the Anchor and ends the form.
 
 type form int
 
@@ -36,14 +38,13 @@ const (
 
 const (
 	anchorKey     = "danica-storm-anchor"
-	guardKey      = "danica-royal-guard"
 	burstBuffKey  = "danica-rite"
-	willMax       = 100.0 // ESTIMATE
-	willOtherHit  = 20.0  // ESTIMATE: per Electro/Cryo hit of another active character
-	willOtherICD  = 30    // ESTIMATE: 0.5s
-	willOwnHit    = 20.0  // ESTIMATE: per Storm Anchor Normal Attack hit
+	willMax       = 100.0
+	willOtherHit  = 50.0 // per Electro/Cryo hit of another active character
+	willOtherICD  = 6    // 0.1s
+	willOwnHit    = 25.0 // per Storm Anchor Normal Attack
 	willOtherKey  = "danica-will-icd"
-	guardDur      = 20 * 60 // ESTIMATE
+	maxPurges     = 5
 	protectCDKey  = "danica-protect-cd"
 	protectCD     = 16 * 60
 	coordICDKey   = "danica-anchor-coord-icd"
@@ -55,13 +56,14 @@ const (
 
 type char struct {
 	*tmpl.Character
-	will        float64
-	form        form
-	purgeStacks int // A4 stacks gained from Will to Purge in the current Cleaner form
-	anchorSrc   int
-	chorus      []int // C2 Raise a Chorus stacks per party member
-	c1Mult      float64
-	aegis       *shield.Tmpl
+	will      float64
+	form      form
+	purges    int // Will to Purge uses in the current Cleaner form
+	protectF  int // frame of the last Will to Protect
+	anchorSrc int
+	chorus    []int // C2 Raise a Chorus stacks per party member
+	c1Mult    float64
+	aegis     *shield.Tmpl
 }
 
 func NewChar(s *core.Core, w *character.CharWrapper, _ info.CharacterProfile) error {
@@ -72,6 +74,7 @@ func NewChar(s *core.Core, w *character.CharWrapper, _ info.CharacterProfile) er
 	c.BurstCon = 3
 	c.SkillCon = 5
 	c.anchorSrc = -1
+	c.protectF = -1
 	w.Character = &c
 	return nil
 }
@@ -117,15 +120,23 @@ func (c *char) Condition(fields []string) (any, error) {
 	case "guard":
 		return c.form == formGuard, nil
 	case "purge":
-		return c.anchorActive() && c.willFull(), nil
+		return c.canPurge(), nil
+	case "purges":
+		return c.purges, nil
 	default:
 		return c.Character.Condition(fields)
 	}
 }
 
-// Will to Purge can be used whenever Will is full, even while Scouring Anchor is on cooldown.
+// canPurge: Will to Purge needs full Will and cannot be used in Royal Guard form.
+func (c *char) canPurge() bool { return c.anchorActive() && c.willFull() && c.form != formGuard }
+
+// Will to Purge can be used even while Scouring Anchor is on cooldown.
 func (c *char) ActionReady(a action.Action, p map[string]int) (bool, action.Failure) {
-	if a == action.ActionSkill && c.anchorActive() && c.willFull() {
+	if c.protectF == c.Core.F {
+		return false, action.SwapCD // the Will to Protect animation starts next frame (see protect)
+	}
+	if a == action.ActionSkill && c.canPurge() {
 		return true, action.NoFailure
 	}
 	return c.Character.ActionReady(a, p)
