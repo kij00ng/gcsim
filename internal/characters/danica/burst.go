@@ -12,22 +12,24 @@ import (
 	"github.com/genshinsim/gcsim/pkg/reactable"
 )
 
-// Measured: press to first hit 106f (cutscene included), then +8, +17, +31, +62; the special skill can follow 4f
-// after the last hit. ESTIMATE: the other cancels.
+// Measured on about 75 bursts in 13 release videos: the HUD returns 99-100f after the press and the first hit lands
+// at 102f, then +8, +17, +31, +62 (damage log). The special skill was used from 102f and the first Normal Attack hit
+// fits a start at 100-104f. Swap: never before 116f (116, 116, 117, 118, 120, 120 in the fastest ones), and the
+// remaining hits still land after it. ESTIMATE: dash and jump (as the skill).
 var (
 	burstFrames   []int
-	burstHitmarks = []int{106, 114, 123, 137, 168}
+	burstHitmarks = []int{102, 110, 119, 133, 164}
 )
 
 const burstDur = 20 * 60
 
 func init() {
-	burstFrames = frames.InitAbilSlice(185)
-	burstFrames[action.ActionAttack] = 180
-	burstFrames[action.ActionSkill] = 172
-	burstFrames[action.ActionDash] = 172
-	burstFrames[action.ActionJump] = 172
-	burstFrames[action.ActionSwap] = 172
+	burstFrames = frames.InitAbilSlice(116) // Q -> Walk/Swap
+	burstFrames[action.ActionAttack] = 102
+	burstFrames[action.ActionCharge] = 102
+	burstFrames[action.ActionSkill] = 102
+	burstFrames[action.ActionDash] = 102
+	burstFrames[action.ActionJump] = 102
 }
 
 func (c *char) radiance() bool { return c.StatusIsActive(reactable.PolestarFieldKey) }
@@ -71,7 +73,7 @@ func (c *char) Burst(p map[string]int) (action.Info, error) {
 	return action.Info{
 		Frames:          frames.NewAbilFunc(burstFrames),
 		AnimationLength: burstFrames[action.InvalidAction],
-		CanQueueAfter:   burstFrames[action.ActionSwap],
+		CanQueueAfter:   burstFrames[action.ActionSkill], // earliest cancel
 		State:           action.BurstState,
 	}, nil
 }

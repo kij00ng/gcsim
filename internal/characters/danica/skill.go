@@ -13,13 +13,14 @@ import (
 )
 
 // Measured: E press to hit 24f, E hit to N1 hit 38f; Will to Purge press to hit 44f, purge to purge 59f, purge hit to
-// the next Normal Attack hit 59-63f; Will to Protect swap to hit 53f, Burst possible about 8f after it.
+// the next Normal Attack hit 59-63f; Will to Protect swap to hit 42f (reaction text at 41-44f in four swap-ins, the
+// number about 10f later), Burst from 59f (59-63f in six).
 // ESTIMATE: dash, jump and swap cancels, particle cooldown (Will to Protect gives none shortly after E, but does 16s
 // later).
 const (
 	skillHitmark   = 24
 	purgeHitmark   = 44
-	protectHitmark = 53
+	protectHitmark = 42
 	skillCD        = 18 * 60
 	particleCount  = 5
 	particleICD    = 10 * 60
@@ -48,11 +49,11 @@ func init() {
 	purgeFrames[action.ActionSwap] = 59
 
 	protectFrames = frames.InitAbilSlice(90)
-	protectFrames[action.ActionSkill] = 61
-	protectFrames[action.ActionBurst] = 61
-	protectFrames[action.ActionDash] = 61
-	protectFrames[action.ActionJump] = 61
-	protectFrames[action.ActionSwap] = 61
+	protectFrames[action.ActionSkill] = 60
+	protectFrames[action.ActionBurst] = 60
+	protectFrames[action.ActionDash] = 60
+	protectFrames[action.ActionJump] = 60
+	protectFrames[action.ActionSwap] = 60
 }
 
 func (c *char) Skill(p map[string]int) (action.Info, error) {
