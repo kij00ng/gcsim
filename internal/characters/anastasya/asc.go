@@ -124,7 +124,7 @@ func (c *char) a4Init() {
 	if c.Base.Ascension < 4 {
 		return
 	}
-	c.Core.Events.Subscribe(event.OnSpecialReactionAttack, func(args ...any) {
+	c.Core.Events.Subscribe(event.OnSpecialReactionContrib, func(args ...any) {
 		atk := args[1].(*info.AttackEvent)
 		if atk.Info.AttackTag != attacks.AttackTagReactionStellarSwirl {
 			return

@@ -63,7 +63,7 @@ func NewWeapon(c *core.Core, char *character.CharWrapper, p info.WeaponProfile) 
 			return mCD
 		},
 	})
-	c.Events.Subscribe(event.OnSpecialReactionAttack, func(args ...any) {
+	c.Events.Subscribe(event.OnSpecialReactionContrib, func(args ...any) {
 		ae := args[1].(*info.AttackEvent)
 		if ae.Info.ActorIndex != char.Index() || ae.Info.AttackTag != attacks.AttackTagReactionStellarSwirl {
 			return

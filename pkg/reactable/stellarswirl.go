@@ -2,17 +2,13 @@ package reactable
 
 import (
 	"fmt"
-	"slices"
 
 	"github.com/genshinsim/gcsim/pkg/core/attacks"
 	"github.com/genshinsim/gcsim/pkg/core/attributes"
 	"github.com/genshinsim/gcsim/pkg/core/combat"
 	"github.com/genshinsim/gcsim/pkg/core/event"
-	"github.com/genshinsim/gcsim/pkg/core/glog"
 	"github.com/genshinsim/gcsim/pkg/core/info"
 )
-
-var sswContributorMult = []float64{0.6, 0.3, 0.05, 0.05}
 
 const (
 	StellarSwirlKey          = "stellar-swirl"
@@ -24,17 +20,10 @@ const (
 	RadianceSwirlBonusDurKey = "radiance-stellar-swirl-bonus-dur"
 )
 
-type sswContribution = struct {
-	dmg     float64
-	isCrit  bool
-	charInd int
-	ae      info.AttackEvent
-}
-
 func (r *Reactable) queueStellarSwirl(charIndex int, mod info.ReactionModKey) {
 	bonusDur := int(r.core.Flags.Custom[RadianceSwirlBonusDurKey])
 	for _, c := range r.core.Player.Chars() {
-		c.AddStatus(RadianceSwirlKey, 8*60+bonusDur, false)
+		c.RefreshOrAddStatus(RadianceSwirlKey, 8*60+bonusDur, false)
 	}
 
 	// stellar swirl triggers an aoe attack
@@ -42,6 +31,7 @@ func (r *Reactable) queueStellarSwirl(charIndex int, mod info.ReactionModKey) {
 		ActorIndex:       charIndex,
 		DamageSrc:        r.self.Key(),
 		Abil:             "Stellar Swirl",
+		Mult:             0.75, // the swirl attack has 0.75x multiplier
 		AttackTag:        attacks.AttackTagReactionStellarSwirl,
 		ICDTag:           attacks.ICDTagNone,
 		ICDGroup:         attacks.ICDGroupDefault,
@@ -65,11 +55,7 @@ func (r *Reactable) queueStellarSwirl(charIndex int, mod info.ReactionModKey) {
 		if willHit, _ := e.AttackWillLand(ap); !willHit {
 			continue
 		}
-		r.core.Tasks.Add(func() {
-			ai, snap := r.calcStellarSwirlDmg(e, ai, ap, contribMap, 0.75)
-			ai.ActorIndex = charIndex
-			r.core.QueueAttackWithSnap(ai, snap, combat.NewSingleTargetHit(e.Key()), 0)
-		}, 3)
+		r.core.QueueSpecialReactionAttack(contribMap, e, ai, 3, 3)
 	}
 
 	r.addSSwContributor(contribMap)
@@ -101,96 +87,6 @@ func (r *Reactable) nearbySSwVortex() info.Gadget {
 		}
 	}
 	return nil
-}
-
-func (r *Reactable) calcStellarSwirlDmg(target info.Target, ai info.AttackInfo, ap info.AttackPattern, contribMap [info.MaxChars]bool, mult float64) (info.AttackInfo, info.Snapshot) {
-	contributions := []sswContribution{}
-	for charInd, char := range r.core.Player.Chars() {
-		if !contribMap[charInd] {
-			continue
-		}
-
-		ai.ActorIndex = charInd
-		snap := char.Snapshot(&ai)
-
-		ae := info.AttackEvent{
-			Info:        ai,
-			Pattern:     ap,
-			SourceFrame: r.core.F,
-			Snapshot:    snap,
-		}
-
-		// Emit event so PreDamageMods can be applied to the individual contributions
-		r.core.Events.Emit(event.OnSpecialReactionAttack, target, &ae)
-
-		em := ae.Snapshot.Stats[attributes.EM]
-		cr := ae.Snapshot.Stats[attributes.CR]
-		cd := ae.Snapshot.Stats[attributes.CD]
-
-		flatdmg := mult * combat.CalcSpecialReactionDmg(char.Base.Level, char.ReactBonus(ae.Info), ae.Info, em)
-		isCrit := false
-
-		if r.core.Rand.Float64() <= cr {
-			flatdmg *= (1 + cd)
-			isCrit = true
-		}
-
-		contributions = append(contributions, sswContribution{flatdmg, isCrit, charInd, ae})
-	}
-
-	if len(contributions) == 0 {
-		return ai, info.Snapshot{}
-	}
-
-	slices.SortStableFunc(contributions, func(i, j sswContribution) int {
-		diff := j.dmg - i.dmg
-		switch {
-		case diff < 0:
-			return -1
-		case diff > 0:
-			return 1
-		default:
-			return 0
-		}
-	})
-
-	for i := range contributions {
-		contr := &contributions[i]
-		r.core.Combat.Log.NewEvent(fmt.Sprint("stellar swirl contributor ", (i+1)), glog.LogElementEvent, contr.charInd).
-			Write("target", target.Key()).
-			Write("damage", &contr.dmg).
-			Write("crit", &contr.isCrit).
-			Write("mult", sswContributorMult[i]).
-			Write("contrib_map", contribMap).
-			Write("cr", &contr.ae.Snapshot.Stats[attributes.CR]).
-			Write("cd", &contr.ae.Snapshot.Stats[attributes.CD]).
-			Write("em", &contr.ae.Snapshot.Stats[attributes.EM]).
-			Write("base_damage_bonus", &contr.ae.Info.BaseDmgBonus).
-			Write("react_bonus", r.core.Player.Chars()[contr.charInd].ReactBonus(contr.ae.Info)).
-			Write("flat_dmg", &contr.ae.Info.FlatDmg).
-			Write("elevation", &contr.ae.Info.Elevation)
-
-		ai.FlatDmg += contr.dmg * sswContributorMult[i]
-	}
-
-	set := &info.CritContribSet{Weights: sswContributorMult}
-	for i := range contributions {
-		c := &contributions[i]
-		pre := c.dmg
-		if c.isCrit && 1+c.ae.Snapshot.Stats[attributes.CD] > 0 {
-			pre /= 1 + c.ae.Snapshot.Stats[attributes.CD]
-		}
-		set.Contribs = append(set.Contribs, info.CritContrib{Char: c.charInd, Dmg: pre, CR: c.ae.Snapshot.Stats[attributes.CR], CD: c.ae.Snapshot.Stats[attributes.CD]})
-		set.Realized += c.dmg * sswContributorMult[i]
-	}
-	ai.CritContribs = set
-
-	snap := info.Snapshot{}
-	if contributions[0].isCrit {
-		snap.Stats[attributes.CR] = 1.0
-	}
-
-	return ai, snap
 }
 
 func (r *Reactable) TryStellarSwirlCryo(a *info.AttackEvent) bool {

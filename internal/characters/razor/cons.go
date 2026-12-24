@@ -46,7 +46,7 @@ func (c *char) c2() {
 		},
 	})
 
-	c.Core.Events.Subscribe(event.OnSpecialReactionAttack, func(args ...any) {
+	c.Core.Events.Subscribe(event.OnSpecialReactionContrib, func(args ...any) {
 		r, ok := args[0].(*enemy.Enemy)
 		if !ok {
 			return

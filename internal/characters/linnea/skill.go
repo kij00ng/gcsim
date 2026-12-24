@@ -18,13 +18,14 @@ const (
 var (
 	skillFrames        []int
 	skillRecastFrames  []int
+	skillMillionFrames []int
 	skillSuperInterval = []int{62, 122, 90}
 	skillSequence      = []int{skillPoundAttack, skillPoundAttack, skillHeavyAttack}
 )
 
 const (
 	skillRecastKey  = "linnea-skill-recast"
-	skillRecastDur  = 0.6 * 60
+	skillRecastDur  = 0.3 * 60
 	skillDur        = 25 * 60
 	skillSuperPower = "linnea-super-power"
 
@@ -36,8 +37,7 @@ const (
 	skillMillionAbil         = "Lumi Million Ton Crush"
 	skillOverdriveAbil       = "Lumi Heavy Overdrive Hammer"
 
-	skillCD      = 18 * 60
-	skillCDStart = 30
+	skillCD = 18 * 60
 
 	particleICDKey = "linnea-particle-icd"
 	particleICD    = 9 * 60
@@ -57,27 +57,28 @@ func init() {
 	skillRecastFrames = make([]int, len(skillFrames))
 	copy(skillRecastFrames, skillFrames)
 	skillRecastFrames[action.ActionSkill] = 16
+	skillRecastFrames[action.ActionAttack] = 16
+
+	skillMillionFrames = frames.InitAbilSlice(124)
+	skillMillionFrames[action.ActionAim] = 124
+	skillMillionFrames[action.ActionBurst] = 124
+	skillMillionFrames[action.ActionJump] = 70
+	skillMillionFrames[action.ActionWalk] = 107
+	skillMillionFrames[action.ActionDash] = 70
 }
 
 func (c *char) Skill(p map[string]int) (action.Info, error) {
 	if c.StatusIsActive(skillRecastKey) {
 		return c.skillRecast(), nil
 	}
-	c.recastCount = 0
 	c.DeleteStatus(skillStandardPower)
 	c.DeleteStatus(skillSuperPower)
 
+	c.recastCount = 0
 	src := c.Core.F
-	c.skillRecastSrc = src
-	c.QueueCharTask(func() {
-		if c.skillRecastSrc != src {
-			return
-		}
-		c.summonLumiSuper(src)
-	}, skillRecastDur)
-
+	c.scheduleSummonLumiSuperUnlessRecast(src, skillFrames[action.ActionSkill])
+	c.SetCD(action.ActionSkill, skillCD)
 	c.c1OnSkill()
-	c.SetCDWithDelay(action.ActionSkill, skillCD, skillCDStart)
 
 	return action.Info{
 		Frames:          frames.NewAbilFunc(skillFrames),
@@ -90,28 +91,39 @@ func (c *char) Skill(p map[string]int) (action.Info, error) {
 func (c *char) skillRecast() action.Info {
 	c.recastCount++
 	src := c.Core.F
-	c.skillRecastSrc = src
 
-	if c.recastCount == 3 {
+	if c.recastCount == 4 {
 		c.DeleteStatus(skillRecastKey)
 		c.summonLumiUltimate(src)
-		c.SetCDWithDelay(action.ActionSkill, skillCD, skillCDStart)
-	} else {
-		c.AddStatus(skillRecastKey, skillRecastDur, true)
-		c.QueueCharTask(func() {
-			if c.skillRecastSrc != src {
-				return
-			}
-			c.summonLumiSuper(src)
-		}, skillRecastDur)
+
+		return action.Info{
+			Frames:          frames.NewAbilFunc(skillMillionFrames),
+			AnimationLength: skillMillionFrames[action.InvalidAction],
+			CanQueueAfter:   skillMillionFrames[action.ActionDash],
+			State:           action.SkillState,
+		}
 	}
+
+	c.scheduleSummonLumiSuperUnlessRecast(src, skillRecastFrames[action.ActionSkill])
 
 	return action.Info{
 		Frames:          frames.NewAbilFunc(skillRecastFrames),
 		AnimationLength: skillRecastFrames[action.InvalidAction],
-		CanQueueAfter:   skillRecastFrames[action.ActionSkill],
+		CanQueueAfter:   skillRecastFrames[action.ActionSwap],
 		State:           action.SkillState,
 	}
+}
+
+func (c *char) scheduleSummonLumiSuperUnlessRecast(src, animLength int) {
+	c.AddStatus(skillRecastKey, skillRecastDur+animLength, true)
+	c.skillRecastSrc = src
+	recastCount := c.recastCount
+	c.QueueCharTask(func() {
+		if c.skillRecastSrc != src || recastCount != c.recastCount {
+			return
+		}
+		c.summonLumiSuper(src)
+	}, skillRecastDur+animLength)
 }
 
 func (c *char) lumiAttackStandard(src int) {
@@ -194,7 +206,7 @@ func (c *char) summonLumiSuper(src int) {
 	c.DeleteStatus(skillStandardPower)
 	c.DeleteStatus(skillSuperPower)
 	c.AddStatus(skillSuperPower, skillDur, false)
-	// attempts to use millionTonHammer right after summoning in super form if there are moondrifts nearby
+	// attempts to use heavyOverdriveHammer right after summoning in super form if there are moondrifts nearby
 	c.skillHitNum = 1
 	c.advanceSkillIndex()
 	c.skillSrc = src

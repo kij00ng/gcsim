@@ -99,7 +99,7 @@ func NewSet(c *core.Core, char *character.CharWrapper, count int, param map[stri
 		},
 	})
 	// Stellar Swirl reaction contributions are not attack-modded; add the CRIT Rate to this wearer's share.
-	c.Events.Subscribe(event.OnSpecialReactionAttack, func(args ...any) {
+	c.Events.Subscribe(event.OnSpecialReactionContrib, func(args ...any) {
 		ae := args[1].(*info.AttackEvent)
 		if ae.Info.ActorIndex != char.Index() || ae.Info.AttackTag != attacks.AttackTagReactionStellarSwirl {
 			return

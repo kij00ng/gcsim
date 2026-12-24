@@ -1170,7 +1170,7 @@
     {
       "ability": "aim",
       "param": "hold",
-      "desc": "0 for Physical Aimed Shot, 1 for Fully-Charged Aimed Shot."
+      "desc": "0 for Physical Aimed Shot, 1 for Fully-Charged Aimed Shot (default)."
     },
     {
       "ability": "aim",
@@ -1180,12 +1180,7 @@
     {
       "ability": "aim",
       "param": "weakspot",
-      "desc": "Hit the weakspot with the aimed shot. Default 0 (false), 1 for true."
-    },
-    {
-      "ability": "skill",
-      "param": "recast",
-      "desc": "Recast the skill while its recast window is active."
+      "desc": "Hit weakspot with aimed shot. Default 0 (false), 1 for true."
     }
   ],
   "lisa": [
@@ -2257,13 +2252,18 @@
   "zhongli": [
     {
       "ability": "skill",
+      "param": "duration",
+      "desc": "Duration of the Stone Stele in frames, between 1 and 1860. Default 1860 (31 seconds). If hold_nostele is 1, this parameter is ignored."
+    },
+    {
+      "ability": "skill",
       "param": "hold",
       "desc": "0 for Tap (default), 1 for Hold."
     },
     {
       "ability": "skill",
       "param": "hold_nostele",
-      "desc": "If 1, no Stone Stele will be created (i.e. shield only) and Hold will be performed. Default 0."
+      "desc": "If 1, the Stone Stele will be destroyed in 1 frame and Hold will be performed. Default 0."
     }
   ]
 }

@@ -3425,7 +3425,7 @@
     },
     {
       "ability": "burst",
-      "invalid": true
+      "invalid": false
     },
     {
       "ability": "dash",
