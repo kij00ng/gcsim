@@ -28,7 +28,7 @@ func init() {
 	bowFrames = make([][]int, normalHitNum)
 	spearFrames = make([][]int, normalHitNum)
 	bowNext := []int{35, 26, 39, 44, 52}
-	spearNext := []int{14, 28, 26, 40, 80}
+	spearNext := []int{14, 28, 23, 38, 80} // footage, first hit to first hit: N1-N2 14f, N3-N4 30f, N4-N5 67f
 	for i := 0; i < normalHitNum; i++ {
 		bowFrames[i] = frames.InitNormalCancelSlice(bowHitmarks[i][len(bowHitmarks[i])-1], bowNext[i])
 		spearFrames[i] = frames.InitNormalCancelSlice(spearHitmarks[i][len(spearHitmarks[i])-1], spearNext[i])

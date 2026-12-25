@@ -2,6 +2,7 @@ package characters
 
 import (
 	"errors"
+	"fmt"
 	"math"
 	"strings"
 	"testing"
@@ -253,6 +254,30 @@ func TestAnastasyaHonorHoldAgain(t *testing.T) {
 	}
 	if got := r.cond("doom"); got != 0 {
 		t.Errorf("%v Dooms after a new Hold E, want 0", got)
+	}
+}
+
+// Blessed Spear: frames between the first hits of the five attacks, the shortest ones in the recordings.
+func TestAnastasyaSpearTiming(t *testing.T) {
+	r := newAnastasyaRun(t, 0)
+	r.c.Combat.EnableHitlag = true
+	first := make(map[string]int)
+	r.c.Events.Subscribe(event.OnEnemyDamage, func(args ...any) {
+		abil := args[1].(*info.AttackEvent).Info.Abil
+		if _, ok := first[abil]; !ok {
+			first[abil] = r.c.F
+		}
+	}, "anastasya-test-spear")
+	r.do(keys.Anastasya, action.ActionSkill, map[string]int{"hold": 1})
+	for range 5 {
+		r.do(keys.Anastasya, action.ActionAttack, nil)
+	}
+	r.wait(60)
+	for i, want := range []int{14, 40, 30, 67} {
+		from, to := fmt.Sprintf("Blessed Spear %v", i), fmt.Sprintf("Blessed Spear %v", i+1)
+		if got := first[to] - first[from]; got != want {
+			t.Errorf("N%v to N%v takes %v frames, want %v", i+1, i+2, got, want)
+		}
 	}
 }
 

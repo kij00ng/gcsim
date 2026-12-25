@@ -40,23 +40,26 @@ var (
 	doomHitmarks  = [maxDooms]int{35, 24, 74}
 )
 
-// Cancels and particle count are from 60 fps release videos (7 players). Two signs on the HUD: the skill
-// icon unlocks, and the other members' names in the party list light up when swapping is allowed again.
+// Cancels and particle count are from 60 fps videos (7 players, and two recordings made for this file). A late press only
+// makes a gap longer, so each value is the shortest one seen. Two signs on the HUD: the skill icon unlocks, and the other
+// members' names in the party list light up when swapping is allowed again.
 //   - Tap: 35f from the press to the party list (once with both ends visible, eight more fit: 22-23f after the cooldown
 //     number, which shows 13-14f after the press). KQM's kqmsim (AGPLv3) also uses 35f for everything. The quickest real
 //     Burst was 37f, the others 40-43f.
-//   - Doom: skill icon and party list open together, first 38f, second 44f. N1 follows the first at 39-43f.
-//   - Hold: Burst 52-55f, party list about 54f.
+//   - Doom: skill icon and party list open together, first 38f, second 44f. N1 follows the first at 39f, the second at 42f.
+//   - Hold: Burst and swap 50f (four and three times), N1 53f.
 //
 // The third Doom is from a single cast.
 func init() {
 	tapFrames = frames.InitAbilSlice(35)
 	holdFrames = frames.InitAbilSlice(53)
-	holdFrames[action.ActionBurst] = 52
-	triumphFrames = frames.InitAbilSlice(26)
+	holdFrames[action.ActionBurst] = 50
+	holdFrames[action.ActionSwap] = 50
+	triumphFrames = frames.InitAbilSlice(25)
 	doomFrames[0] = frames.InitAbilSlice(38)
-	doomFrames[0][action.ActionAttack] = 40
+	doomFrames[0][action.ActionAttack] = 39
 	doomFrames[1] = frames.InitAbilSlice(44)
+	doomFrames[1][action.ActionAttack] = 42
 	doomFrames[2] = frames.InitAbilSlice(100)
 }
 
@@ -268,7 +271,7 @@ func (c *char) doom() action.Info {
 	return action.Info{
 		Frames:          frames.NewAbilFunc(doomFrames[n]),
 		AnimationLength: doomFrames[n][action.InvalidAction],
-		CanQueueAfter:   doomFrames[n][action.ActionSkill],
+		CanQueueAfter:   min(doomFrames[n][action.ActionSkill], doomFrames[n][action.ActionAttack]),
 		State:           action.SkillState,
 	}
 }
