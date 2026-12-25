@@ -38,17 +38,22 @@ var (
 	doomHitmarks  = [maxDooms]int{35, 24, 74}
 )
 
-// Cancels, Crown timing and particle count are from 60 fps release videos (7 players): the frame the skill icon
-// unlocks, the burst cutscene starts, the icons change to the next character or the next damage number shows.
-// Tap to swap is from 2 casts. Cancels that never show up in them use the earliest one that does.
+// Cancels, Crown timing and particle count are from 60 fps release videos (7 players). Two signs on the HUD: the skill
+// icon unlocks, and the other members' names in the party list light up when swapping is allowed again.
+//   - Tap: 35f from the press to the party list (once with both ends visible, eight more fit: 22-23f after the cooldown
+//     number, which shows 13-14f after the press). KQM's kqmsim (AGPLv3) also uses 35f for everything. The quickest real
+//     Burst was 37f, the others 40-43f.
+//   - Doom: skill icon and party list open together, first 38f, second 44f. N1 follows the first at 39-43f.
+//   - Hold: Burst 52-55f, party list about 54f.
+//
+// The third Doom is from a single cast.
 func init() {
-	tapFrames = frames.InitAbilSlice(40)
-	tapFrames[action.ActionSwap] = 60
+	tapFrames = frames.InitAbilSlice(35)
 	holdFrames = frames.InitAbilSlice(53)
 	holdFrames[action.ActionBurst] = 52
 	triumphFrames = frames.InitAbilSlice(26)
-	doomFrames[0] = frames.InitAbilSlice(40)
-	doomFrames[0][action.ActionSkill] = 38
+	doomFrames[0] = frames.InitAbilSlice(38)
+	doomFrames[0][action.ActionAttack] = 40
 	doomFrames[1] = frames.InitAbilSlice(44)
 	doomFrames[2] = frames.InitAbilSlice(100)
 }
