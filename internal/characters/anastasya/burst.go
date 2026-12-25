@@ -37,8 +37,8 @@ func (c *char) ActionReady(a action.Action, p map[string]int) (bool, action.Fail
 	if c.triumphF == c.Core.F {
 		return false, action.SwapCD // the Triumph animation starts next frame (see entranceTriumph)
 	}
-	if a == action.ActionSkill && p["hold"] == 0 && c.honor() && (c.doomsReady > 0 || c.StatusIsActive(c6HonorTapKey)) {
-		return true, action.NoFailure
+	if a == action.ActionSkill && p["hold"] == 0 && c.honor() {
+		return true, action.NoFailure // a Doom, the C6 hit or the end of the Blessing: none of them needs the cooldown
 	}
 	return c.Character.ActionReady(a, p)
 }

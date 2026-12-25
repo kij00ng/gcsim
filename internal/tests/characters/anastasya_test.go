@@ -76,15 +76,18 @@ func (r *anastasyaRun) do(k keys.Char, a action.Action, p map[string]int) int {
 			advanceCoreFrame(r.c)
 			continue
 		}
-		err := r.c.Player.Exec(a, k, p)
-		switch {
-		case err == nil:
-			return r.c.F
-		case errors.Is(err, player.ErrActionNotReady), errors.Is(err, player.ErrPlayerNotReady), errors.Is(err, player.ErrActionNoOp):
+		err := r.c.Player.ReadyCheck(a, k, p)
+		if errors.Is(err, player.ErrActionNotReady) || errors.Is(err, player.ErrPlayerNotReady) {
 			advanceCoreFrame(r.c)
-		default:
+			continue
+		}
+		if err == nil {
+			err = r.c.Player.Exec(a, k, p)
+		}
+		if err != nil {
 			r.Fatalf("%v %v: %v", k, a, err)
 		}
+		return r.c.F
 	}
 	r.Fatalf("%v never became possible", a)
 	return 0
@@ -193,20 +196,63 @@ func TestAnastasyaHonorSealBroken(t *testing.T) {
 	}
 }
 
-// A new E ends the Blessing of Honor, and the Seal with it.
-func TestAnastasyaHonorSealEndsWithBlessing(t *testing.T) {
+// Without a Doom, E only ends the Blessing of Honor and the Seal: no DMG, no new Blessing, and the cooldown keeps running.
+func TestAnastasyaHonorSkillEndsBlessing(t *testing.T) {
+	r := newAnastasyaRun(t, 0)
+	r.honorSeal()
+	cd := r.c.Player.ByIndex(0).Cooldown(action.ActionSkill)
+	if cd == 0 {
+		t.Fatal("E must still be on cooldown while the others are Sealed")
+	}
+	hits := 0
+	r.c.Events.Subscribe(event.OnEnemyDamage, func(args ...any) {
+		abil := args[1].(*info.AttackEvent).Info.Abil
+		if !strings.HasPrefix(abil, "The Evernight Yields to Dawn") { // the Burst lands right after the Seal starts
+			hits++
+		}
+	}, "anastasya-test-hits")
+	pressed := r.c.F
+	if waited := r.do(keys.Anastasya, action.ActionSkill, nil) - pressed; waited > 10 {
+		t.Errorf("E waited %v frames for its cooldown", waited)
+	}
+	if n := r.sealed(); n != 0 {
+		t.Errorf("%v characters still Sealed after E", n)
+	}
+	for name, want := range map[string]any{"honor": false, "love": false, "crown": false, "doom": 0} {
+		if got := r.cond(name); got != want {
+			t.Errorf("%v is %v after E, want %v", name, got, want)
+		}
+	}
+	if got, want := r.c.Player.ByIndex(0).Cooldown(action.ActionSkill), cd-(r.c.F-pressed); got != want {
+		t.Errorf("cooldown is %v after E, want %v", got, want)
+	}
+	r.wait(60)
+	if hits != 0 {
+		t.Errorf("E dealt DMG %v times, want 0", hits)
+	}
+
+	r.c.Player.ByIndex(0).ResetActionCooldown(action.ActionSkill)
+	r.do(keys.Anastasya, action.ActionSkill, nil)
+	if got := r.cond("love"); got != true {
+		t.Error("the next E must give the Blessing of Love")
+	}
+}
+
+// A held E starts a new Blessing of Honor: nothing is left of the old Seal.
+func TestAnastasyaHonorHoldAgain(t *testing.T) {
 	r := newAnastasyaRun(t, 0)
 	r.honorSeal()
 	r.c.Player.ByIndex(0).ResetActionCooldown(action.ActionSkill)
-	r.do(keys.Anastasya, action.ActionSkill, nil)
+	r.do(keys.Anastasya, action.ActionSkill, map[string]int{"hold": 1})
 	if n := r.sealed(); n != 0 {
-		t.Errorf("%v characters still Sealed after a new E", n)
+		t.Errorf("%v characters still Sealed after a new Hold E", n)
+	}
+	r.wait(20)
+	if got := r.cond("honor"); got != true {
+		t.Error("a Hold E must give the Blessing of Honor")
 	}
 	if got := r.cond("doom"); got != 0 {
-		t.Errorf("%v Dooms after a new E, want 0", got)
-	}
-	if got := r.cond("love"); got != true {
-		t.Error("the new E must give the Blessing of Love")
+		t.Errorf("%v Dooms after a new Hold E, want 0", got)
 	}
 }
 

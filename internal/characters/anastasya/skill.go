@@ -68,11 +68,25 @@ func (c *char) Skill(p map[string]int) (action.Info, error) {
 		if c.doomsReady > 0 {
 			return c.doom(), nil
 		}
+		return c.skillEndHonor(), nil
 	}
 	if p["hold"] != 0 {
 		return c.skillHold(), nil
 	}
 	return c.skillTap(), nil
+}
+
+// skillEndHonor: without a Doom, E only ends the Blessing of Honor and the Seal, also while it is on cooldown: no DMG,
+// and the cooldown keeps running (footage: five of five presses). A new E takes another press. How soon the next action
+// can follow is not known.
+func (c *char) skillEndHonor() action.Info {
+	c.endHonor()
+	return action.Info{
+		Frames:          func(action.Action) int { return 1 },
+		AnimationLength: 1,
+		CanQueueAfter:   1,
+		State:           action.SkillState,
+	}
 }
 
 func (c *char) skillTap() action.Info {
@@ -99,7 +113,10 @@ func (c *char) skillTap() action.Info {
 	}
 }
 
+// skillHold: the press ends a running Blessing of Honor, as in skillEndHonor. The footage does not show whether holding
+// on then casts a new Hold E; here it does, for scripts that press E twice in the game.
 func (c *char) skillHold() action.Info {
+	c.endHonor()
 	c.QueueCharTask(func() {
 		c.gainHonor()
 		c.onBlessing()
