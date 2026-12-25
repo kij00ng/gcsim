@@ -12,16 +12,24 @@ import (
 	"github.com/genshinsim/gcsim/pkg/core/player/shield"
 )
 
-// Measured: E press to hit 24f, E hit to N1 hit 38f; Will to Purge press to hit 44f, purge to purge 59f, purge hit to
-// the next Normal Attack hit 59-63f; Will to Protect swap to hit 42f (reaction text at 41-44f in four swap-ins, the
-// number about 10f later), Burst from 59f (59-63f in six).
-// ESTIMATE: dash, jump and swap cancels, particle cooldown (Will to Protect gives none shortly after E, but does 16s
-// later).
+// Measured in release videos (60fps). "Swap" is the frame the other members' names light up in the party list; the
+// quickest real swaps follow 3-5f later.
+//   - E: hit 24f, cooldown starts at 20f, Burst icon lights up at 34f (the quickest real Burst 40-43f), N1 38f, swap
+//     45-46f in six of eleven casts (43f without an enemy, 49-50f right after another hit, 39f when a Normal Attack was
+//     started). KQM's kqmsim also uses 34f for Burst, dash and jump.
+//   - Will to Purge: hit 44f, purge to purge and Burst 59-60f, swap 73-75f in 16 of 22 (the others hit 6-8f later and
+//     open at 78-87f), purge hit to the next Normal Attack hit 59-63f.
+//   - Will to Protect: swap-in to hit 42f (reaction text at 41-44f in four swap-ins, the number about 10f later), Burst
+//     59-60f, swap 72-73f, N1 and E 75f.
+//
+// ESTIMATE: dash and jump after the special skills, particle cooldown (Will to Protect gives none shortly after E, but
+// does 16s later).
 const (
 	skillHitmark   = 24
 	purgeHitmark   = 44
 	protectHitmark = 42
 	skillCD        = 18 * 60
+	skillCDStart   = 20
 	particleCount  = 5
 	particleICD    = 10 * 60
 	particleICDKey = "danica-particle-icd"
@@ -36,24 +44,24 @@ var (
 func init() {
 	skillFrames = frames.InitAbilSlice(46)
 	skillFrames[action.ActionAttack] = 38
-	skillFrames[action.ActionBurst] = 38
-	skillFrames[action.ActionDash] = 30
-	skillFrames[action.ActionJump] = 30
-	skillFrames[action.ActionSwap] = 38
+	skillFrames[action.ActionBurst] = 34
+	skillFrames[action.ActionDash] = 34
+	skillFrames[action.ActionJump] = 34
+	skillFrames[action.ActionSwap] = 45
 
 	purgeFrames = frames.InitAbilSlice(81)
 	purgeFrames[action.ActionSkill] = 59
 	purgeFrames[action.ActionBurst] = 59
 	purgeFrames[action.ActionDash] = 59
 	purgeFrames[action.ActionJump] = 59
-	purgeFrames[action.ActionSwap] = 59
+	purgeFrames[action.ActionSwap] = 74
 
-	protectFrames = frames.InitAbilSlice(90)
-	protectFrames[action.ActionSkill] = 60
-	protectFrames[action.ActionBurst] = 60
-	protectFrames[action.ActionDash] = 60
-	protectFrames[action.ActionJump] = 60
-	protectFrames[action.ActionSwap] = 60
+	// the animation starts 1f after the swap-in (see protect), so these are the measured values - 1
+	protectFrames = frames.InitAbilSlice(74)
+	protectFrames[action.ActionBurst] = 59
+	protectFrames[action.ActionDash] = 59
+	protectFrames[action.ActionJump] = 59
+	protectFrames[action.ActionSwap] = 71
 }
 
 func (c *char) Skill(p map[string]int) (action.Info, error) {
@@ -74,7 +82,7 @@ func (c *char) Skill(p map[string]int) (action.Info, error) {
 	}
 	c.Core.QueueAttack(ai, combat.NewCircleHitOnTarget(c.Core.Combat.Player(), nil, 5), skillHitmark, skillHitmark, c.particleCB)
 	c.QueueCharTask(c.summonAnchor, skillHitmark)
-	c.SetCDWithDelay(action.ActionSkill, skillCD, skillHitmark)
+	c.SetCDWithDelay(action.ActionSkill, skillCD, skillCDStart)
 	return action.Info{
 		Frames:          frames.NewAbilFunc(skillFrames),
 		AnimationLength: skillFrames[action.InvalidAction],

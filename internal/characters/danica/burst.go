@@ -13,23 +13,22 @@ import (
 )
 
 // Measured on 75 bursts in 12 release videos: the HUD returns 99-100f after the press and the first hit lands
-// at 102f, then +8, +17, +31, +62 (damage log). The special skill was used from 102f and the first Normal Attack hit
-// fits a start at 100-104f. Swap: never before 116f (116, 116, 117, 118, 120, 120 in the fastest ones), and the
-// remaining hits still land after it. ESTIMATE: dash and jump (as the skill).
+// at 102f, then +8, +17, +31, +62 (damage log). Everything opens together at 101-102f: the special skill was used from
+// 102f, the first Normal Attack hit fits a start at 100-104f, and the party list lights up at 101f (the quickest real
+// swaps: 104, 104, 105, 106f). The remaining hits still land after a swap. No dash or jump was seen (ESTIMATE: same).
+// A Will to Purge right after the Burst takes about 10f longer than usual (70-71f to the next one, 82-85f to swap),
+// which is the hitlag of the remaining hits: the halt times are the ones of KQM's kqmsim (AGPLv3). The first hit's is
+// left out, as it lands on the frame the Burst can be cancelled.
 var (
-	burstFrames   []int
-	burstHitmarks = []int{102, 110, 119, 133, 164}
+	burstFrames    []int
+	burstHitmarks  = []int{102, 110, 119, 133, 164}
+	burstHaltTimes = []float64{0, 0.02, 0.02, 0.03, 0.06}
 )
 
 const burstDur = 20 * 60
 
 func init() {
-	burstFrames = frames.InitAbilSlice(116) // Q -> Walk/Swap
-	burstFrames[action.ActionAttack] = 102
-	burstFrames[action.ActionCharge] = 102
-	burstFrames[action.ActionSkill] = 102
-	burstFrames[action.ActionDash] = 102
-	burstFrames[action.ActionJump] = 102
+	burstFrames = frames.InitAbilSlice(102)
 }
 
 func (c *char) radiance() bool { return c.StatusIsActive(reactable.PolestarFieldKey) }
@@ -49,6 +48,9 @@ func (c *char) Burst(p map[string]int) (action.Info, error) {
 			Element:    attributes.Electro,
 			Durability: 25,
 			Mult:       burstMid[tl],
+
+			HitlagFactor:     0.01,
+			HitlagHaltFrames: burstHaltTimes[i] * 60,
 		}
 		var ssc float64
 		switch i {

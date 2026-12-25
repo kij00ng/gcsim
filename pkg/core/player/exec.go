@@ -33,7 +33,13 @@ var (
 // ReadyCheck returns nil action is ready, else returns error representing why action is not ready
 func (h *Handler) ReadyCheck(t action.Action, k keys.Char, param map[string]int) error {
 	// check animation state
-	if h.IsAnimationLocked(t) {
+	if t == action.ActionSwap && h.active == h.charPos[k] {
+		// swapping to the active character is a noop ("danica swap" sends one after the swap-in). It only waits until the
+		// character can act, not for the swap cancel of an ability used on swap-in
+		if !h.CanQueueNextAction() {
+			return ErrPlayerNotReady
+		}
+	} else if h.IsAnimationLocked(t) {
 		return ErrPlayerNotReady
 	}
 	char := h.chars[h.active]
