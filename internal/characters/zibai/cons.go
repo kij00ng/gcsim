@@ -107,7 +107,7 @@ func (c *char) c2A4Mult() float64 {
 		return 0
 	}
 
-	return c2Mult - a4Mult
+	return c2Mult // on top of a4Mult
 }
 
 func (c *char) c4ResetNormalCount() {

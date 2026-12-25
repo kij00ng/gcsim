@@ -15,15 +15,20 @@ func (c *char) c1(delay int) {
 	}, delay+10*60)
 }
 
+// Decreases the CD of Let the Show Begin♪ by 15%. During the ability's duration, the character with the Melody Loop
+// (the current active character, Barbara included) gains 15% Hydro DMG Bonus.
 func (c *char) c2() {
-	for i, char := range c.Core.Player.Chars() {
-		if i == c.Index() {
-			continue
-		}
+	if c.Base.Cons < 2 {
+		return
+	}
+	for _, char := range c.Core.Player.Chars() {
 		char.AddStatMod(character.StatMod{
-			Base:         modifier.NewBase("barbara-c2", skillDuration),
-			AffectedStat: attributes.NoStat,
+			Base:         modifier.NewBase("barbara-c2", -1),
+			AffectedStat: attributes.HydroP,
 			Amount: func() []float64 {
+				if c.Core.Player.Active() != char.Index() || c.Core.Status.Duration(barbSkillKey) == 0 {
+					return nil
+				}
 				return c.c2buff
 			},
 		})

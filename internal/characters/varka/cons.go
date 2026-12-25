@@ -123,7 +123,7 @@ func (c *char) c6Init() {
 		Base:         modifier.NewBase("varka-c6-cdmg", -1),
 		AffectedStat: attributes.CD,
 		Amount: func() []float64 {
-			if c.a4Stacks == 0 {
+			if !c.StatusIsActive(a4Key) {
 				return nil
 			}
 			m[attributes.CD] = float64(c.a4Stacks) * 0.2

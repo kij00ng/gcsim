@@ -16,6 +16,7 @@ type char struct {
 	burstEM        []float64
 	burstExtension int
 	burstSrc       int
+	burstFromQ     bool // Pactsworn Pathclearer was entered with Sacred Rite: Wolf's Swiftness, not with the Skill
 	c1AtkSpd       []float64
 	c1EM           []float64
 	c2Stacks       int

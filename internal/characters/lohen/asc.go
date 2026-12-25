@@ -45,7 +45,7 @@ func (c *char) a4Init() {
 		}
 	}
 	for _, e := range []event.Event{event.OnSuperconduct, event.OnMelt, event.OnFrozen, event.OnSwirlCryo,
-		event.OnCrystallizeCryo, event.OnStellarSwirl} {
+		event.OnCrystallizeCryo, event.OnStellarSwirl, event.OnStellarConduct} {
 		c.Core.Events.Subscribe(e, cb, "lohen-a4")
 	}
 }

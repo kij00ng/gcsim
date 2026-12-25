@@ -32,7 +32,7 @@ func (c *char) makeC4Callback() func(info.AttackCB) {
 
 		// Change can be in float. See this Terrapin video for example
 		// https://youtu.be/jB3x5BTYWIA?t=20
-		cdReduction := 60 * int(c.Core.Rand.Float64()*6+1)
+		cdReduction := int(60 * (c.Core.Rand.Float64()*6 + 1))
 
 		// we simply reduce the action cd
 		c.ReduceActionCooldown(action.ActionSkill, cdReduction)

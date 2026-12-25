@@ -82,8 +82,8 @@ func (c *char) Attack(p map[string]int) (action.Info, error) {
 				chillingPenalty = c.chillingPenalty
 				ai.Abil = fmt.Sprintf("Normal %v (Enhanced)", n+1)
 				ai.Mult *= skill[c.TalentLvlSkill()]
-				ai.Mult *= 1 + c.c2RevelationNAMult()
 			}
+			ai.Mult *= 1 + c.c2RevelationNAMult()
 
 			if c.skillBuffActiveNa() && c.a1StellarEnabled() && (n == 2 || n == 4) {
 				ai.Abil += stellarConductText

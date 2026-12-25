@@ -85,7 +85,6 @@ func (c *char) Skill(p map[string]int) (action.Info, error) {
 	}, skillCDStart)
 
 	if c.Base.Cons >= 2 {
-		c.c2() // c2 hydro buff
 		c.SetCDWithDelay(action.ActionSkill, 32*60*0.85, skillCDStart)
 	} else {
 		c.SetCDWithDelay(action.ActionSkill, 32*60, skillCDStart)

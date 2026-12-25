@@ -42,7 +42,6 @@ func (c *char) Skill(p map[string]int) (action.Info, error) {
 		Mult:       skillPress[c.TalentLvlSkill()],
 	}
 
-	c.c2OnSkill(ai)
 	c.c4Hexerei()
 
 	act := action.Info{
@@ -73,6 +72,8 @@ func (c *char) Skill(p map[string]int) (action.Info, error) {
 			CanQueueAfter:   skillHoldFrames[action.ActionHighPlunge], // earliest cancel
 			State:           action.SkillState,
 		}
+	} else {
+		c.c2OnSkillPress(&ai)
 	}
 
 	c.Core.QueueAttack(ai, combat.NewCircleHitOnTarget(trg, nil, radius), 0, hitmark, c.c2, c.makeParticleCB(count))

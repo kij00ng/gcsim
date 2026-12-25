@@ -6,10 +6,15 @@ override:
   icd_group:
     Venti:
       name: Venti
+    VentiHexereiC1:
+      name: Venti_Hexenzirkel_Constellation01
 
 combat:
   icd_groups:
     - Venti
+    - VentiHexereiC1
+  icd_tags:
+    - VentiHexereiC1
 
 talents:
   - attack:
@@ -24,6 +29,7 @@ talents:
   - aim: attack(Aimed Shot)
   - fullaim: attack(Fully-Charged Aimed Shot)
   - highPlunge: attack(Low/High Plunge DMG|1)
+  - windsunder: attack(Windsunder Arrow DMG)
 
   - skillPress: skill(Press DMG)
   - skillHold: skill(Hold DMG)

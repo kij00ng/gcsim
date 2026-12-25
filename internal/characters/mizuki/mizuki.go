@@ -17,6 +17,7 @@ type char struct {
 	cloudSrc                        int
 	cloudTravel                     int
 	cloudSkipTicks                  int
+	cloudBuffSrc                    int // Dreamdrifter state the enhanced cloud was gained in
 	a4Buff                          []float64
 	c1EM                            float64
 	c2Buff                          []float64

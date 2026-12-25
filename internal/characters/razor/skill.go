@@ -210,12 +210,11 @@ func (c *char) addSigil() info.AttackCBFunc {
 			c.sigils = 0
 		}
 
-		c.sigils += sigils
-
-		if c.sigils > 3 {
-			c.sigils = 3
+		// the Sigils overflow
+		if c.sigils >= 3 {
 			c.thunderFallCB()
 		}
+		c.sigils = min(c.sigils+sigils, 3)
 
 		// add sigil er buff
 		m := make([]float64, attributes.EndStatType)

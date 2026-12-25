@@ -13,12 +13,17 @@ type char struct {
 	qPos                info.Point
 	qAbsorb             attributes.Element
 	absorbCheckLocation info.AttackPattern
+	aiBurst             info.AttackInfo
+	snapBurst           info.Snapshot
 	aiAbsorb            info.AttackInfo
 	snapAbsorb          info.Snapshot
 	burstSrc            int
+	burstEnd            int  // frame the Stormeye ends, extensions included
+	burstExtensions     int  // times the current Stormeye was extended
+	absorbEnd           int  // frame the absorbed ticks end, extensions included
+	absorbTicking       bool // the absorbed ticks are still going on
+	c2Fails             int  // Windsunder hits in a row that did not grant Wherever a Breeze Blows
 	c4bonus             []float64
-	burstHexMult        float64
-	burstHexSrc         int
 	c6HexBonus          []float64
 	c6ResistModRange    []string
 }
@@ -45,7 +50,6 @@ func NewChar(s *core.Core, w *character.CharWrapper, p info.CharacterProfile) er
 }
 
 func (c *char) Init() error {
-	c.burstHexMult = 1
 	// C4:
 	// When Venti picks up an Elemental Orb or Particle, he receives a 25% Anemo DMG Bonus for 10s.
 	c.c4()

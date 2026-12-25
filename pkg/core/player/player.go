@@ -65,6 +65,7 @@ type Handler struct {
 		Param  map[string]int
 		Char   int
 	}
+	executing action.Action // action being executed right now, see ActionState
 
 	verdantDewExpiryFrame int
 	verdantDew            int

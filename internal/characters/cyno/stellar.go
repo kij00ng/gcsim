@@ -39,6 +39,7 @@ func (c *char) revelationOnSkill() {
 		},
 	})
 	c.burstSrc = c.Core.F
+	c.burstFromQ = false
 
 	// cannot extend the duration of Pactsworn when the state is granted by the
 	// revelation passive

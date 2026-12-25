@@ -56,11 +56,14 @@ func (c *char) thunderFallCB() {
 		return
 	}
 
-	if c.StatusIsActive(hexereiICDKey) {
+	// only while the Wolf Within is active
+	if !c.StatusIsActive(burstBuffKey) {
 		return
 	}
 
-	c.c6HexereiMod()
+	if c.StatusIsActive(hexereiICDKey) {
+		return
+	}
 
 	ai := info.AttackInfo{
 		ActorIndex: c.Index(),
@@ -79,7 +82,7 @@ func (c *char) thunderFallCB() {
 		info.Point{Y: 2},
 		5,
 	)
-	c.AddStatus(hexereiICDKey, 60+74, false)
+	c.AddStatus(hexereiICDKey, 60, false)
 
 	c.Core.QueueAttack(ai, ap, 0, 37)
 	c.Core.Tasks.Add(

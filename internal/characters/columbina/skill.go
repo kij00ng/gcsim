@@ -236,10 +236,11 @@ func (c *char) gravityTick(clearGravity bool) {
 	c.a1OGravityTick()
 	c.c1OnGravityTick(maxReaction)
 	c.c2OnGravityTick(maxReaction)
+	// C4 belongs to the whole Gravity Interference: energy once, the same flat bonus on every hit of it
+	ai.FlatDmg = c.c4OnGravityTickFlatDMG(maxReaction)
 
 	for _, delay := range skillHitmarks[maxReaction] {
 		c.QueueCharTask(func() {
-			ai.FlatDmg = c.c4OnGravityTickFlatDMG(maxReaction)
 			c.Core.QueueAttack(ai, ap, 0, travel)
 		}, delay)
 	}

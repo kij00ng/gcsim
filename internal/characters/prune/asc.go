@@ -199,7 +199,8 @@ func (c *char) hexInit() {
 	}
 
 	for i := event.ReactionEventStartDelim + 1; i < event.ReactionEventEndDelim; i++ {
-		isSwirl := i == event.OnSwirlCryo || i == event.OnSwirlElectro || i == event.OnSwirlHydro || i == event.OnSwirlPyro
+		isSwirl := i == event.OnSwirlCryo || i == event.OnSwirlElectro || i == event.OnSwirlHydro || i == event.OnSwirlPyro ||
+			i == event.OnStellarSwirl
 		c.Core.Events.Subscribe(i, reactionCB(isSwirl), "prune-hex")
 	}
 }

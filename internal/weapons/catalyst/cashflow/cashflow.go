@@ -153,7 +153,7 @@ func (w *Weapon) onChangeHP() {
 			Base:         modifier.NewBaseWithHitlag(atkSpdKey, 4*60),
 			AffectedStat: attributes.AtkSpd,
 			Amount: func() []float64 {
-				if w.core.Player.CurrentState() != action.NormalAttackState {
+				if w.core.Player.ActionState() != action.NormalAttackState {
 					return nil
 				}
 				w.mAtkSpd[attributes.AtkSpd] = 0.06 + float64(w.refine)*0.02

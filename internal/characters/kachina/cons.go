@@ -132,7 +132,7 @@ func (c *char) triggerC6(target int) {
 	ai := info.AttackInfo{
 		ActorIndex:     c.Index(),
 		Abil:           "This Time, I've Gotta Win",
-		AttackTag:      attacks.AttackTagExtra,
+		AttackTag:      attacks.AttackTagNone,
 		ICDTag:         attacks.ICDTagNone,
 		ICDGroup:       attacks.ICDGroupDefault,
 		StrikeType:     attacks.StrikeTypeBlunt,
@@ -143,5 +143,5 @@ func (c *char) triggerC6(target int) {
 		UseDef:         true,
 		IgnoreInfusion: true,
 	}
-	c.Core.QueueAttack(ai, combat.NewCircleHitOnTarget(c.Core.Combat.Player(), nil, 5), 0, 0)
+	c.Core.QueueAttack(ai, combat.NewCircleHitOnTarget(c.Core.Combat.Player(), nil, 6), 0, 0)
 }

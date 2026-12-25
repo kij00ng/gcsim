@@ -13,7 +13,10 @@ import (
 
 var skillFrames []int
 
-const skillHitmark = 25
+const (
+	skillHitmark    = 25
+	skillAreaRadius = 10 // Solar Isotoma field
+)
 
 func init() {
 	skillFrames = frames.InitAbilSlice(33) // E -> Q
@@ -50,7 +53,7 @@ func (c *char) Skill(p map[string]int) (action.Info, error) {
 	skillDir := player.Direction()
 	// assuming tap e for hitbox offset
 	skillPos := info.CalcOffsetPoint(c.Core.Combat.Player().Pos(), info.Point{Y: 3}, player.Direction())
-	c.skillArea = combat.NewCircleHitOnTarget(skillPos, nil, 10)
+	c.skillArea = combat.NewCircleHitOnTarget(skillPos, nil, skillAreaRadius)
 
 	c.lastSkillF = c.Core.F
 	c.Core.QueueAttackWithSnap(ai, c.bloomSnapshot, combat.NewCircleHitOnTarget(skillPos, nil, 5), skillHitmark, c.silverCB)

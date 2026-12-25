@@ -40,10 +40,11 @@ func (c *char) a1Init() {
 					attacks.AttackTagECDamage:
 					return 0.015 * ns
 				case attacks.AttackTagReactionLunarCharge,
-					attacks.AttackTagDirectLunarCharged,
-					attacks.AttackTagReactionStellarSwirl,
-					attacks.AttackTagDirectStellarSwirl:
+					attacks.AttackTagDirectLunarCharged:
 					return 0.002 * ns
+				case attacks.AttackTagReactionStellarSwirl,
+					attacks.AttackTagDirectStellarSwirl:
+					return 0.0024 * ns
 				}
 
 				return 0

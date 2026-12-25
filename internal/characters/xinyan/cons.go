@@ -39,7 +39,7 @@ func (c *char) makeC1CB() info.AttackCBFunc {
 			Base:         modifier.NewBaseWithHitlag("xinyan-c1", 5*60),
 			AffectedStat: attributes.AtkSpd,
 			Amount: func() []float64 {
-				if c.Core.Player.CurrentState() != action.NormalAttackState && c.Core.Player.CurrentState() != action.ChargeAttackState {
+				if state := c.Core.Player.ActionState(); state != action.NormalAttackState && state != action.ChargeAttackState {
 					return nil
 				}
 				return m

@@ -48,7 +48,7 @@ func (c *char) Skill(p map[string]int) (action.Info, error) {
 		if c.Base.Ascension >= 1 {
 			c.Core.Player.Heal(info.HealInfo{
 				Caller:  c.Index(),
-				Target:  c.Core.Player.Active(),
+				Target:  c.Index(),
 				Message: "Cold-Blooded Strike",
 				Src:     a.AttackEvent.Snapshot.Stats.TotalATK() * .15,
 				Bonus:   c.Stat(attributes.Heal),

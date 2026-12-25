@@ -33,7 +33,7 @@ func (c *char) c1() {
 		Base:         modifier.NewBaseWithHitlag(c1Key, 600), // 10s
 		AffectedStat: attributes.AtkSpd,
 		Amount: func() []float64 {
-			if c.Core.Player.CurrentState() != action.NormalAttackState {
+			if c.Core.Player.ActionState() != action.NormalAttackState {
 				return nil
 			}
 			return c.c1AtkSpd
@@ -97,14 +97,15 @@ func (c *char) addC1RevelationBuff(ch *character.CharWrapper, dur int) {
 	})
 }
 
+// The Stellar-Conduct stacks only last as long as the Together We Rise they were gained in.
 func (c *char) c2RevelationOnPactsworn() {
-	if c.Base.Cons < 1 {
+	if c.Base.Cons < 2 {
 		return
 	}
 	if !c.revelation {
 		return
 	}
-	c.c2Stacks = 0
+	c.c2RevStacks = 0
 }
 
 // When Cyno's Normal Attacks hit opponents, his Electro DMG Bonus will
@@ -236,6 +237,9 @@ func (c *char) c4Init() {
 			}
 			c.AddStatus(c4RevICDKey, 18*60, true)
 			c.AddEnergy("cyno-c4-revelation", 20)
+			return
+		}
+		if !c.burstFromQ || !c.StatusIsActive(burstKey) {
 			return
 		}
 		if c.c4Counter > 4 { // counting from 0 to 4, 5 instances max

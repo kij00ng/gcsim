@@ -199,6 +199,25 @@ var actionToEvent = map[action.Action]event.Event{
 	action.ActionAim:        event.OnAimShoot,
 }
 
+// ActionState is CurrentState, except while an action is being executed: then it is the state that action is about to
+// enter (attacks only).
+//
+// An attack reads the attack speed while it is being executed, before CurrentState changes. Buffs that only speed up
+// Normal or Charged Attacks have to check ActionState, otherwise they miss every attack that doesn't directly follow
+// another attack of the same kind (i.e. N1).
+func (h *Handler) ActionState() action.AnimationState {
+	switch h.executing {
+	case action.InvalidAction:
+		return h.CurrentState()
+	case action.ActionAttack:
+		return action.NormalAttackState
+	case action.ActionCharge:
+		return action.ChargeAttackState
+	default:
+		return action.Idle
+	}
+}
+
 func (h *Handler) useAbility(
 	t action.Action,
 	param map[string]int,
@@ -208,7 +227,9 @@ func (h *Handler) useAbility(
 	if ok {
 		h.Events.Emit(state)
 	}
+	h.executing = t
 	info, err := f(param)
+	h.executing = action.InvalidAction
 	if err != nil {
 		return err
 	}

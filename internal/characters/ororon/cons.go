@@ -12,6 +12,7 @@ import (
 const (
 	c1Key = "ororon-c1"
 	c2Key = "ororon-c2"
+	c2Dur = 9*60 + 54 // the 9s start when the Oculus appears, 0.9s after the cast
 	c4Key = "ororon-c4"
 	c6Key = "ororon-c6"
 )
@@ -73,18 +74,21 @@ func (c *char) c2Init() {
 		return
 	}
 	c.c2Bonus = make([]float64, attributes.EndStatType)
+	c.c2Hit = make(map[info.TargetKey]bool)
 }
 
+// After using his Elemental Burst, Ororon gains 8% Electro DMG Bonus for 9s. Every opponent hit by the burst during this
+// time (each one counts once) grants a further 8%, up to 32% more.
 func (c *char) c2OnBurst() {
 	if c.Base.Cons < 2 {
 		return
 	}
-	c.SetTag(c2Key, 1)
+	clear(c.c2Hit)
 	c.AddStatMod(character.StatMod{
-		Base:         modifier.NewBaseWithHitlag(c2Key, 9*60),
+		Base:         modifier.NewBaseWithHitlag(c2Key, c2Dur),
 		AffectedStat: attributes.ElectroP,
 		Amount: func() []float64 {
-			c.c2Bonus[attributes.ElectroP] = min(0.08*float64(c.Tag(c2Key)), 0.32)
+			c.c2Bonus[attributes.ElectroP] = 0.08 * float64(1+min(len(c.c2Hit), 4))
 			return c.c2Bonus
 		},
 	})
@@ -98,7 +102,7 @@ func (c *char) makeC2cb() func(info.AttackCB) {
 		if a.Target.Type() != info.TargettableEnemy {
 			return
 		}
-		c.SetTag(c2Key, c.Tag(c2Key)+1)
+		c.c2Hit[a.Target.Key()] = true
 	}
 }
 

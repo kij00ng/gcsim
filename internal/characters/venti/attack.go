@@ -48,33 +48,15 @@ func (c *char) Attack(p map[string]int) (action.Info, error) {
 
 	for i, mult := range attack[c.NormalCounter] {
 		ai.Mult = mult[c.TalentLvlAttack()]
-
-		if c.IsHexerei && c.Core.Player.GetHexereiCount() > 1 && c.StatusIsActive(burstKey) {
-			deltaPos := c.Core.Combat.Player().Pos().Sub(c.Core.Combat.PrimaryTarget().Pos())
-			dist := deltaPos.Magnitude()
-
-			ai.Element = attributes.Anemo
-
-			ap := combat.NewBoxHit(
-				c.Core.Combat.Player(),
-				c.Core.Combat.PrimaryTarget(),
-				info.Point{Y: -dist},
-				0.1,
-				15,
-			)
-
+		arrow := ai
+		// whether the arrow is converted is decided when it leaves the bow
+		c.Core.Tasks.Add(func() {
+			if c.windsunderActive() {
+				c.windsunderArrow(arrow, travel)
+				return
+			}
 			c.Core.QueueAttack(
-				ai,
-				ap,
-				attackHitmarks[c.NormalCounter][i],
-				attackHitmarks[c.NormalCounter][i]+travel,
-				c.hexAttackCB,
-			)
-
-			c.c1(ai, attackHitmarks[c.NormalCounter][i], travel)
-		} else {
-			c.Core.QueueAttack(
-				ai,
+				arrow,
 				combat.NewBoxHit(
 					c.Core.Combat.Player(),
 					c.Core.Combat.PrimaryTarget(),
@@ -82,10 +64,10 @@ func (c *char) Attack(p map[string]int) (action.Info, error) {
 					0.1,
 					1,
 				),
-				attackHitmarks[c.NormalCounter][i],
-				attackHitmarks[c.NormalCounter][i]+travel,
+				0,
+				travel,
 			)
-		}
+		}, attackHitmarks[c.NormalCounter][i])
 	}
 
 	defer c.AdvanceNormalIndex()
@@ -96,4 +78,29 @@ func (c *char) Attack(p map[string]int) (action.Info, error) {
 		CanQueueAfter:   attackHitmarks[c.NormalCounter][len(attackHitmarks[c.NormalCounter])-1],
 		State:           action.NormalAttackState,
 	}, nil
+}
+
+// windsunderArrow fires a Normal Attack arrow converted by Hexerei: Secret Rite. It pierces enemies along its path.
+func (c *char) windsunderArrow(ai info.AttackInfo, travel int) {
+	ai.Abil += " (Windsunder Arrow)"
+	ai.Element = attributes.Anemo
+	ai.ICDTag = attacks.ICDTagNormalAttack
+	ai.Mult *= windsunder[c.TalentLvlAttack()]
+
+	deltaPos := c.Core.Combat.Player().Pos().Sub(c.Core.Combat.PrimaryTarget().Pos())
+	c.Core.QueueAttack(
+		ai,
+		combat.NewBoxHit(
+			c.Core.Combat.Player(),
+			c.Core.Combat.PrimaryTarget(),
+			info.Point{Y: -deltaPos.Magnitude()},
+			0.1,
+			15,
+		),
+		0,
+		travel,
+		c.windsunderCB,
+	)
+
+	c.c1Windsunder(ai, travel)
 }

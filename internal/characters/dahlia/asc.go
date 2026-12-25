@@ -84,7 +84,7 @@ func (c *char) addAttackSpeedbuff(char *character.CharWrapper) {
 				return nil
 			}
 			// No Attack Speed for Charged Attacks
-			if c.Core.Player.CurrentState() != action.NormalAttackState {
+			if c.Core.Player.ActionState() != action.NormalAttackState {
 				return nil
 			}
 			return c.attackSpeedBuff

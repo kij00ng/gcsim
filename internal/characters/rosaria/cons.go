@@ -47,7 +47,7 @@ func (c *char) makeC1CB() info.AttackCBFunc {
 			Base:         modifier.NewBaseWithHitlag("rosaria-c1-speed", 240), // 4s
 			AffectedStat: attributes.AtkSpd,
 			Amount: func() []float64 {
-				if c.Core.Player.CurrentState() != action.NormalAttackState {
+				if c.Core.Player.ActionState() != action.NormalAttackState {
 					return nil
 				}
 				return mAtkSpd

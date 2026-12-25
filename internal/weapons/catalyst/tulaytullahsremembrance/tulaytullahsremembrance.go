@@ -48,7 +48,7 @@ func NewWeapon(c *core.Core, char *character.CharWrapper, p info.WeaponProfile) 
 		Base:         modifier.NewBase(atkSpdKey, -1),
 		AffectedStat: attributes.NoStat,
 		Amount: func() []float64 {
-			if c.Player.CurrentState() != action.NormalAttackState {
+			if c.Player.ActionState() != action.NormalAttackState {
 				return nil
 			}
 			return mAtkSpd

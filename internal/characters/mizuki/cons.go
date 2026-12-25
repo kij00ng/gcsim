@@ -88,6 +88,11 @@ func (c *char) c1() {
 		// Cancel the effect
 		e.DeleteStatus(c1Key)
 
+		// the additional attack belongs to the enhanced C1
+		if !c.revelation {
+			return
+		}
+
 		if c.isRadianceSSw() {
 			c.c1StellarHit(e)
 		} else {

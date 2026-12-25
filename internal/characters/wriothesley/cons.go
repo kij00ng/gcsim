@@ -272,7 +272,7 @@ func (c *char) c2RevelationNAMult() float64 {
 		return 0
 	}
 
-	if !c.skillBuffActiveNa() {
+	if !c.StatusIsActive(skillKey) {
 		return 0
 	}
 

@@ -48,6 +48,7 @@ func (c *char) Init() error {
 	if c.Base.Cons >= 1 {
 		c.c1(1)
 	}
+	c.c2()
 	if c.Base.Cons >= 6 {
 		c.c6()
 	}

@@ -8,6 +8,8 @@ import (
 
 const (
 	a1MaxStacks = 10
+	a1Dur       = 60 * 60
+	a1Key       = "sandrone-refined-tactics"
 	a4Key       = "sandrone-a4"
 )
 
@@ -40,14 +42,24 @@ func (c *char) a1OnDecreaseDecode(amt int) {
 		return
 	}
 
+	c.a1Expire()
+	c.AddStatus(a1Key, a1Dur, false)
 	c.a1DecreasedDecode += amt
 
-	// TODO: RefinedTactics lasts 60s
 	c.a1RefinedTactics += c.a1DecreasedDecode / 100
 	if c.a1RefinedTactics > a1MaxStacks {
 		c.a1RefinedTactics = a1MaxStacks
 	}
 	c.a1DecreasedDecode %= 100
+}
+
+// a1Expire drops the stacks once 60s passed since Fagio last lost Decoding Power: all stacks share one timer.
+func (c *char) a1Expire() {
+	if c.StatusIsActive(a1Key) {
+		return
+	}
+	c.a1DecreasedDecode = 0
+	c.a1RefinedTactics = 0
 }
 
 func (c *char) a1OnBurstRayStellar() float64 {
@@ -58,6 +70,7 @@ func (c *char) a1OnBurstRayStellar() float64 {
 	if c.getRadiance() == radianceNone {
 		return 0.0
 	}
+	c.a1Expire()
 	bonusMult := float64(c.a1RefinedTactics) * 0.1
 	c.a1RefinedTactics = 0
 	return bonusMult

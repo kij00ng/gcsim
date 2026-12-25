@@ -6,11 +6,15 @@ import (
 	"github.com/genshinsim/gcsim/pkg/core/event"
 	"github.com/genshinsim/gcsim/pkg/core/info"
 	"github.com/genshinsim/gcsim/pkg/core/player/character"
+	"github.com/genshinsim/gcsim/pkg/enemy"
 	"github.com/genshinsim/gcsim/pkg/modifier"
 )
 
 const (
-	hexAttackCBICDKey = "venti-hexerei-attack-cb-icd"
+	hexExtendICDKey = "venti-hexerei-extend-icd"
+	hexStormeyeKey  = "venti-hexerei-stormeye"
+	hexBuffDur      = 4 * 60
+	hexStormeyeMult = 1.35
 )
 
 // A1 is not implemented and will likely never be implemented:
@@ -21,6 +25,11 @@ const (
 //
 // - checks for ascension level in burst.go to avoid queuing this up only to fail the ascension level check
 func (c *char) a4() {
+	// the Stormeye was extended in the meantime
+	if rest := c.burstEnd + a4Delay - c.Core.F; rest > 0 {
+		c.Core.Tasks.Add(c.a4, rest)
+		return
+	}
 	c.AddEnergy("venti-a4", 15)
 	if c.qAbsorb == attributes.NoElement {
 		return
@@ -32,11 +41,17 @@ func (c *char) a4() {
 	}
 }
 
+// hexSecretRite reports whether Venti has the Hexerei: Secret Rite effects.
+func (c *char) hexSecretRite() bool {
+	return c.IsHexerei && c.Core.Player.GetHexereiCount() >= 2
+}
+
+// Hexerei: Secret Rite
+// While the Stormeye created by the Elemental Burst Wind's Grand Ode is active, for 4s after a nearby active character
+// triggers a Swirl or Stellar Swirl reaction, that character's DMG is increased by 50%, and Venti's Stormeye deals 135%
+// of its original DMG.
 func (c *char) hexInit() {
-	if !c.IsHexerei {
-		return
-	}
-	if c.Core.Player.GetHexereiCount() < 2 {
+	if !c.hexSecretRite() {
 		return
 	}
 
@@ -47,59 +62,72 @@ func (c *char) hexInit() {
 		if !c.StatusIsActive(burstKey) {
 			return
 		}
+		if _, ok := args[0].(*enemy.Enemy); !ok {
+			return
+		}
 
 		atk := args[1].(*info.AttackEvent)
-		char := c.Core.Player.ByIndex(atk.Info.ActorIndex)
-
 		if atk.Info.ActorIndex != c.Core.Player.Active() {
 			return
 		}
 
-		char.AddAttackMod(character.AttackMod{
-			Base: modifier.NewBaseWithHitlag("venti-hexerei-dmg", 4*60),
+		c.Core.Player.ByIndex(atk.Info.ActorIndex).AddAttackMod(character.AttackMod{
+			Base: modifier.NewBaseWithHitlag("venti-hexerei-dmg", hexBuffDur),
 			Amount: func(_ *info.AttackEvent, _ info.Target) []float64 {
 				return m
 			},
 		})
-
-		c.burstHexMult = 1.35
-		c.burstHexSrc = c.Core.F
-
-		resetHexMult := func(src int) func() {
-			return func() {
-				if c.burstHexSrc != src {
-					return
-				}
-				c.burstHexMult = 1
-			}
-		}
-
-		char.QueueCharTask(resetHexMult(c.Core.F), 4*60)
+		c.AddStatus(hexStormeyeKey, hexBuffDur, true)
 	}
 
 	c.Core.Events.Subscribe(event.OnSwirlPyro, onSwirlBuff, "venti-hexerei-on-swirl-pyro")
 	c.Core.Events.Subscribe(event.OnSwirlHydro, onSwirlBuff, "venti-hexerei-on-swirl-hydro")
 	c.Core.Events.Subscribe(event.OnSwirlElectro, onSwirlBuff, "venti-hexerei-on-swirl-electro")
 	c.Core.Events.Subscribe(event.OnSwirlCryo, onSwirlBuff, "venti-hexerei-on-swirl-cryo")
+	c.Core.Events.Subscribe(event.OnStellarSwirl, onSwirlBuff, "venti-hexerei-on-stellar-swirl")
 }
 
-func (c *char) hexAttackCB(_ info.AttackCB) {
-	if !c.IsHexerei {
+// hexBurstMult is checked on every tick of the Stormeye, the absorbed ones included.
+func (c *char) hexBurstMult() float64 {
+	if c.StatusIsActive(hexStormeyeKey) {
+		return hexStormeyeMult
+	}
+	return 1
+}
+
+// While the Stormeye is active, Venti's Normal Attacks are converted into Windsunder Arrows.
+func (c *char) windsunderActive() bool {
+	return c.hexSecretRite() && c.StatusIsActive(burstKey)
+}
+
+func (c *char) windsunderCB(a info.AttackCB) {
+	if a.Target.Type() != info.TargettableEnemy {
 		return
 	}
-	if c.Core.Player.GetHexereiCount() < 2 {
+	if c.Core.Player.Active() != c.Index() {
 		return
 	}
+	c.c2OnWindsunderHit()
+	c.hexExtendBurst()
+}
+
+// When Venti's Normal Attacks hit opponents, Stormeye's duration is increased by 1s, and its CD is increased by 0.5s.
+// This effect can be triggered once every 0.1s and up to 2 times after each use of the Elemental Burst.
+func (c *char) hexExtendBurst() {
 	if !c.StatusIsActive(burstKey) {
 		return
 	}
-	if c.StatusIsActive(hexAttackCBICDKey) {
+	if c.burstExtensions >= burstMaxExtensions {
 		return
 	}
+	if c.StatusIsActive(hexExtendICDKey) {
+		return
+	}
+	c.AddStatus(hexExtendICDKey, 0.1*60, true)
 
-	c.AddStatus(hexAttackCBICDKey, 0.1*60, true)
-
+	c.burstExtensions++
+	c.burstEnd += burstExtension
+	c.ExtendStatus(burstKey, burstExtension)
 	c.ReduceActionCooldown(action.ActionBurst, -0.5*60)
-
-	c.ExtendStatus(burstKey, 1*60)
+	c.extendAbsorbedTicks()
 }

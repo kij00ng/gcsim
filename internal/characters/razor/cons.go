@@ -121,8 +121,9 @@ func (c *char) c6cb(a info.AttackCB) {
 	)
 }
 
+// For 15s after consuming Electro Sigils, Razor's CRIT Rate is increased by 10% and CRIT DMG by 50%.
 func (c *char) c6HexereiMod() {
-	if !c.IsHexerei {
+	if !c.IsHexerei || c.Base.Cons < 6 {
 		return
 	}
 	m := make([]float64, attributes.EndStatType)

@@ -31,7 +31,7 @@ func (c *char) c2BonusPoints(m float64) float64 {
 		return 0
 	}
 
-	return max((m-60), 0) * 3 // 3x because we are already receiving 1x amount directly from m
+	return max((m-60), 0) * 4 // additional Rescue Essentials, on top of the 1x already coming from m
 }
 
 func (c *char) c2CapIncrease() float64 {

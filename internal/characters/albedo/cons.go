@@ -4,6 +4,7 @@ import (
 	"github.com/genshinsim/gcsim/pkg/core/attacks"
 	"github.com/genshinsim/gcsim/pkg/core/attributes"
 	"github.com/genshinsim/gcsim/pkg/core/combat"
+	"github.com/genshinsim/gcsim/pkg/core/construct"
 	"github.com/genshinsim/gcsim/pkg/core/info"
 	"github.com/genshinsim/gcsim/pkg/core/player/character"
 	"github.com/genshinsim/gcsim/pkg/core/player/shield"
@@ -53,7 +54,8 @@ func (c *char) c4(lastConstruct int) func() {
 }
 
 // C6:
-// Active party members within the Solar Isotoma field who are protected by a shield created by Crystallize have their DMG increased by 17%.
+// Active party members within the Solar Isotoma field who are protected by a shield created by Crystallize, or when Moondrifts are
+// present within the Solar Isotoma field, have their DMG increased by 17%.
 func (c *char) c6(lastConstruct int) func() {
 	return func() {
 		// don't apply / check again if skill was recast
@@ -65,8 +67,8 @@ func (c *char) c6(lastConstruct int) func() {
 			return
 		}
 
-		// apply C6 buff to active char for 1s if they are protected by crystallize and within the skill area
-		crystallizeShield := c.Core.Player.Shields.Get(shield.Crystallize) != nil
+		// apply C6 buff to active char for 1s if they are protected by crystallize (or a Moondrift is there) and within the skill area
+		crystallizeShield := c.Core.Player.Shields.Get(shield.Crystallize) != nil || c.moondriftInSkillArea()
 		inSkillArea := c.Core.Combat.Player().IsWithinArea(c.skillArea)
 		if crystallizeShield && inSkillArea {
 			active := c.Core.Player.ActiveChar()
@@ -84,6 +86,17 @@ func (c *char) c6(lastConstruct int) func() {
 		// check again in 0.3s
 		c.Core.Tasks.Add(c.c6(lastConstruct), 18)
 	}
+}
+
+// moondriftInSkillArea reports whether a Moondrift formed by Lunar-Crystallize is within the Solar Isotoma field.
+func (c *char) moondriftInSkillArea() bool {
+	moondrifts, _ := c.Core.Constructs.ConstructsByType(construct.GeoConstructLunarCrystallize)
+	for _, moondrift := range moondrifts {
+		if c.skillArea.Shape.Pos().Distance(moondrift.Pos()) <= skillAreaRadius {
+			return true
+		}
+	}
+	return false
 }
 
 // c2OffField: 3 Fatal Blossoms at 300% DEF (Elemental Burst DMG) near the active character, plus the A4 EM buff.

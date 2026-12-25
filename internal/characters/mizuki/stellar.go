@@ -24,6 +24,11 @@ func (c *char) isRadianceSSw() bool {
 	return c.StatusIsActive(reactable.RadianceSwirlKey)
 }
 
+// inDreamDrifter reports whether the Dreamdrifter state that started with the given src is still going on.
+func (c *char) inDreamDrifter(src int) bool {
+	return c.cloudSrc == src && c.StatusIsActive(dreamDrifterStateKey)
+}
+
 func (c *char) revelationInit() {
 	if !c.revelation {
 		return
@@ -32,7 +37,8 @@ func (c *char) revelationInit() {
 	onSkillHit := func(args ...any) {
 		atk := args[1].(*info.AttackEvent)
 
-		if atk.Info.AttackTag != attacks.AttackTagElementalArt {
+		// only the periodic DMG of the Dreamdrifter state is enhanced, not the DMG on activation
+		if atk.Info.Abil != cloudDmgName {
 			return
 		}
 
@@ -40,7 +46,7 @@ func (c *char) revelationInit() {
 			return
 		}
 
-		if !c.StatusIsActive(dreamDrifterBuffKey) {
+		if !c.StatusIsActive(dreamDrifterBuffKey) || !c.inDreamDrifter(c.cloudBuffSrc) {
 			return
 		}
 		c.QueueCharTask(func() {
@@ -72,16 +78,25 @@ func (c *char) revelationInit() {
 			return
 		}
 
+		if !c.StatusIsActive(dreamDrifterStateKey) {
+			return
+		}
+
 		if c.StatusIsActive(dreamDrifterBuffICDKey) {
 			return
 		}
 
-		if c.StatusIsActive(dreamDrifterBuffKey) {
+		if c.StatusIsActive(dreamDrifterBuffKey) && c.inDreamDrifter(c.cloudBuffSrc) {
 			return
 		}
 
 		c.AddStatus(dreamDrifterBuffICDKey, 2.5*60, true)
+		src := c.cloudSrc
 		c.QueueCharTask(func() {
+			if !c.inDreamDrifter(src) {
+				return
+			}
+			c.cloudBuffSrc = src
 			c.AddStatus(dreamDrifterBuffKey, -1, false)
 			c.Core.Log.NewEvent("Dream Drifter state enhanced", glog.LogCharacterEvent, c.Index())
 		}, 0.25*60)

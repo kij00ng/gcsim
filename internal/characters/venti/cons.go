@@ -1,6 +1,8 @@
 package venti
 
 import (
+	"slices"
+
 	"github.com/genshinsim/gcsim/pkg/core/action"
 	"github.com/genshinsim/gcsim/pkg/core/attacks"
 	"github.com/genshinsim/gcsim/pkg/core/attributes"
@@ -15,6 +17,8 @@ import (
 const (
 	c1HexICDKey       = "venti-c1-hex-icd"
 	c2HexSkillBuffKey = "venti-c2-hex-skill-buff"
+	c2HexICDKey       = "venti-c2-hex-icd"
+	c6HexKey          = "venti-c6-hexerei-cd"
 )
 
 // C1:
@@ -25,24 +29,7 @@ func (c *char) c1(ai info.AttackInfo, hitmark, travel int) {
 	}
 
 	ai.Abil += " (C1)"
-	switch ai.AttackTag {
-	case attacks.AttackTagExtra:
-		ai.Mult /= 3.0
-	case attacks.AttackTagNormal:
-		if !c.IsHexerei {
-			return
-		}
-		if c.StatusIsActive(c1HexICDKey) {
-			return
-		}
-
-		c.AddStatus(c1HexICDKey, 0.25*60, true)
-
-		ai.Mult /= 5.0
-	default:
-		return
-	}
-	ai.Mult /= 3.0
+	ai.Mult *= 0.33
 	for range 2 {
 		c.Core.QueueAttack(
 			ai,
@@ -55,6 +42,34 @@ func (c *char) c1(ai info.AttackInfo, hitmark, travel int) {
 			),
 			hitmark,
 			hitmark+travel,
+		)
+	}
+}
+
+// C1, Hexerei:
+// 2 extra arrows that track opponents will be fired per Windsunder Arrow, each dealing 20% of the original arrow's DMG.
+// This effect can be triggered once every 0.25s.
+func (c *char) c1Windsunder(ai info.AttackInfo, travel int) {
+	if c.Base.Cons < 1 {
+		return
+	}
+	if c.StatusIsActive(c1HexICDKey) {
+		return
+	}
+	c.AddStatus(c1HexICDKey, 0.25*60, true)
+
+	ai.Abil += " (C1)"
+	ai.ICDTag = attacks.ICDTagVentiHexereiC1
+	ai.ICDGroup = attacks.ICDGroupVentiHexereiC1
+	ai.StrikeType = attacks.StrikeTypeDefault
+	ai.Mult *= 0.2
+	for range 2 {
+		c.Core.QueueAttack(
+			ai,
+			combat.NewCircleHitOnTarget(c.Core.Combat.PrimaryTarget(), nil, 0.6),
+			0,
+			travel,
+			c.windsunderCB,
 		)
 	}
 }
@@ -90,7 +105,11 @@ func (c *char) c2(a info.AttackCB) {
 	})
 }
 
-func (c *char) c2SkillBuffInit() {
+// C2, Hexerei:
+// After unleashing the Elemental Burst Wind's Grand Ode, Venti gains the Wherever a Breeze Blows effect, and the cooldown
+// for his Elemental Skill Skyward Sonnet is reset. After a Windsunder Arrow hits an opponent, there is also a 25% chance
+// for Venti to gain the Wherever a Breeze Blows effect.
+func (c *char) c2OnBurst() {
 	if c.Base.Cons < 2 {
 		return
 	}
@@ -101,18 +120,39 @@ func (c *char) c2SkillBuffInit() {
 	c.ResetActionCooldown(action.ActionSkill)
 }
 
-func (c *char) c2OnSkill(ai info.AttackInfo) {
+// One roll every 0.1s; the 6th roll in a row that fails grants the effect anyway.
+func (c *char) c2OnWindsunderHit() {
 	if c.Base.Cons < 2 {
 		return
 	}
-	if !c.IsHexerei {
+	if c.StatusIsActive(c2HexICDKey) {
+		return
+	}
+	c.AddStatus(c2HexICDKey, 0.1*60, true)
+
+	if c.Core.Rand.Float64() >= 0.25 {
+		c.c2Fails++
+		if c.c2Fails < 6 {
+			return
+		}
+	}
+	c.c2Fails = 0
+	c.AddStatus(c2HexSkillBuffKey, 15*60, true)
+}
+
+// Wherever a Breeze Blows
+// When pressing to unleash the Elemental Skill Skyward Sonnet, 300% of the original amount of DMG is dealt. This effect
+// lasts for 15s and is removed after Venti presses to use the Elemental Skill Skyward Sonnet.
+func (c *char) c2OnSkillPress(ai *info.AttackInfo) {
+	if c.Base.Cons < 2 {
 		return
 	}
 	if !c.StatusIsActive(c2HexSkillBuffKey) {
 		return
 	}
 	c.DeleteStatus(c2HexSkillBuffKey)
-	ai.FlatDmg += ai.Mult * 2 * c.TotalAtk()
+	c.c2Fails = 0
+	ai.Mult *= 3
 }
 
 // C4:
@@ -142,14 +182,14 @@ func (c *char) c4() {
 	}, "venti-c4")
 }
 
+// C4, Hexerei:
+// After unleashing his Elemental Skill Skyward Sonnet or Elemental Burst Wind's Grand Ode, Venti and his own active party
+// members gain a 25% Anemo DMG Bonus for 10s.
 func (c *char) c4Hexerei() {
 	if c.Base.Cons < 4 {
 		return
 	}
 	if !c.IsHexerei {
-		return
-	}
-	if c.StatModIsActive("venti-c4-hexerei") {
 		return
 	}
 	c.AddStatMod(character.StatMod{
@@ -181,7 +221,10 @@ func (c *char) c4Hexerei() {
 // C6:
 // Targets who take DMG from Wind's Grand Ode have their Anemo RES decreased by 20%.
 // If an Elemental Absorption occurred, then their RES towards the corresponding Element is also decreased by 20%.
-func (c *char) c6(ele attributes.Element) func(a info.AttackCB) {
+func (c *char) makeC6CB(ele attributes.Element) info.AttackCBFunc {
+	if c.Base.Cons < 6 {
+		return nil
+	}
 	return func(a info.AttackCB) {
 		e, ok := a.Target.(*enemy.Enemy)
 		if !ok {
@@ -195,6 +238,8 @@ func (c *char) c6(ele attributes.Element) func(a info.AttackCB) {
 	}
 }
 
+// C6, Hexerei:
+// Additionally, the DMG Venti deals to these opponents will gain a CRIT DMG Bonus of 100%.
 func (c *char) c6HexereiInit() {
 	if c.Base.Cons < 6 {
 		return
@@ -209,25 +254,30 @@ func (c *char) c6HexereiInit() {
 		c.c6ResistModRange = append(c.c6ResistModRange, "venti-c6-"+ele.String())
 	}
 
+	affected := func(t info.Target) bool {
+		e, ok := t.(*enemy.Enemy)
+		return ok && slices.ContainsFunc(c.c6ResistModRange, e.ResistModIsActive)
+	}
+
 	c.AddAttackMod(character.AttackMod{
-		Base: modifier.NewBase("venti-c6-hexerei-cd", -1),
+		Base: modifier.NewBase(c6HexKey, -1),
 		Amount: func(_ *info.AttackEvent, t info.Target) []float64 {
-			e, ok := t.(*enemy.Enemy)
-			if !ok {
+			if !affected(t) {
 				return nil
 			}
-
-			isBuffed := false
-			for _, resMod := range c.c6ResistModRange {
-				if e.ResistModIsActive(resMod) {
-					isBuffed = true
-				}
-			}
-
-			if isBuffed {
-				return c.c6HexBonus
-			}
-			return nil
+			return c.c6HexBonus
 		},
 	})
+
+	// his part of the Lunar/Stellar reaction DMG
+	c.Core.Events.Subscribe(event.OnSpecialReactionContrib, func(args ...any) {
+		atk, ok := args[1].(*info.AttackEvent)
+		if !ok || atk.Info.ActorIndex != c.Index() {
+			return
+		}
+		if !affected(args[0].(info.Target)) {
+			return
+		}
+		atk.Snapshot.Stats[attributes.CD] += c.c6HexBonus[attributes.CD]
+	}, c6HexKey)
 }

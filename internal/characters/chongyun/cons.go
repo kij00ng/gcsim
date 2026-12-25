@@ -33,8 +33,8 @@ func (c *char) makeC4Callback() info.AttackCBFunc {
 			return
 		}
 		c.AddStatus(c4ICDKey, 2*60, true)
-		c.AddEnergy("chongyun-c4", 2)
-		c.Core.Log.NewEvent("chongyun c4 recovering 2 energy", glog.LogCharacterEvent, c.Index()).
+		c.AddEnergy("chongyun-c4", 1)
+		c.Core.Log.NewEvent("chongyun c4 recovering 1 energy", glog.LogCharacterEvent, c.Index()).
 			Write("final energy", c.Energy)
 	}
 }

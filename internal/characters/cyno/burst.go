@@ -38,6 +38,7 @@ func (c *char) Burst(p map[string]int) (action.Info, error) {
 	})
 
 	c.burstSrc = c.Core.F
+	c.burstFromQ = true
 	c.a1OnBurst()
 
 	c.SetCD(action.ActionBurst, 1200)

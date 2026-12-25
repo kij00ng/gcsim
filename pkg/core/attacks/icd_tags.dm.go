@@ -95,6 +95,7 @@ const (
 	ICDTagVarkaExtraAttackWind
 	ICDTagVarkaNormalAttackElem
 	ICDTagVarkaNormalAttackWind
+	ICDTagVentiHexereiC1
 	ICDTagVesnaSword
 	ICDTagWandererA4
 	ICDTagWandererC6
