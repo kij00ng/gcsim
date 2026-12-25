@@ -19,10 +19,12 @@ const (
 	skillCD        = 15 * 60
 	crownDur       = 20 * 60
 	honorDur       = 15 * 60
-	crownFirst     = 158 // from the cast
-	crownInterval  = 122
-	crownGap       = 6  // second hit of a Crown attack
-	crownBurstGap  = 20 // hit added by To the New World
+	crownFirst     = 156 // first hit, from the cast
+	crownLead      = 62  // an attack needs a Crown only this long before it lands (footage: 37 to 69)
+	crownInterval  = 119
+	crownIntervalQ = 121 // during To the New World
+	crownGap       = 6   // second hit of a Crown attack
+	crownBurstGap  = 20  // hit added by To the New World
 	particleCount  = 5
 	particleICDKey = "anastasya-particle-icd"
 	triumphHitmark = 28
@@ -38,7 +40,7 @@ var (
 	doomHitmarks  = [maxDooms]int{35, 24, 74}
 )
 
-// Cancels, Crown timing and particle count are from 60 fps release videos (7 players). Two signs on the HUD: the skill
+// Cancels and particle count are from 60 fps release videos (7 players). Two signs on the HUD: the skill
 // icon unlocks, and the other members' names in the party list light up when swapping is allowed again.
 //   - Tap: 35f from the press to the party list (once with both ends visible, eight more fit: 22-23f after the cooldown
 //     number, which shows 13-14f after the press). KQM's kqmsim (AGPLv3) also uses 35f for everything. The quickest real
@@ -146,7 +148,7 @@ func (c *char) gainLove() {
 	}
 	c.AddStatus(crownKey, dur, false)
 	c.crownSrc = c.Core.F
-	c.Core.Tasks.Add(c.crownTick(c.crownSrc), crownFirst)
+	c.Core.Tasks.Add(c.crownTick(c.crownSrc), crownFirst-crownLead)
 }
 
 func (c *char) gainHonor() {
@@ -164,41 +166,52 @@ func (c *char) endHonor() {
 	}
 	c.DeleteStatus(honorKey)
 	c.DeleteStatus(honorBurstKey)
+	c.endHonorSeal()
 	c.doomsReady = 0
 	c.doomStage = 0
 }
 
-// crownTick: the Palestar Crown follows the active character; 2 Cryo hits every 2s (the second one is Stellar
-// Glimmer in Radiance). During To the New World it adds one Stellar-Conduct (Glimmer in Radiance) hit.
+// crownTick starts an attack of the Palestar Crown, which follows the active character, every 2s.
 func (c *char) crownTick(src int) func() {
 	return func() {
 		if c.crownSrc != src || !c.StatusIsActive(crownKey) {
 			return
 		}
-		tl := c.TalentLvlSkill()
-		ai := info.AttackInfo{
-			ActorIndex: c.Index(),
-			Abil:       "Palestar Crown",
-			AttackTag:  attacks.AttackTagElementalArt,
-			ICDTag:     attacks.ICDTagElementalArt,
-			ICDGroup:   attacks.ICDGroupAnastasyaSkill,
-			StrikeType: attacks.StrikeTypeDefault,
-			Element:    attributes.Cryo,
-			Durability: 25,
-			Mult:       crown[tl],
+		newWorld := c.StatusIsActive(loveBurstKey)
+		c.Core.Tasks.Add(func() { c.crownAttack(newWorld) }, crownLead)
+		next := crownInterval
+		if newWorld {
+			next = crownIntervalQ
 		}
-		ap := combat.NewCircleHitOnTarget(c.Core.Combat.PrimaryTarget(), nil, 6)
-		c.Core.QueueAttack(ai, ap, 0, 0)
-		second := ai
-		if g, ok := c.glimmer("Palestar Crown", crownSSC[tl], crownSSW[tl]); ok {
-			second = g
-		}
-		c.Core.QueueAttack(second, ap, crownGap, crownGap)
-		if c.StatusIsActive(loveBurstKey) {
-			btl := c.TalentLvlBurst()
-			c.Core.QueueAttack(c.sscOrGlimmer("Palestar Crown (New World)", burstCrownSSC[btl], burstCrownSSW[btl]), ap, crownBurstGap, crownBurstGap)
-		}
-		c.Core.Tasks.Add(c.crownTick(src), crownInterval)
+		c.Core.Tasks.Add(c.crownTick(src), next)
+	}
+}
+
+// crownAttack: 2 Cryo hits (the second one is Stellar Glimmer in Radiance). To the New World adds one Stellar-Conduct
+// (Glimmer in Radiance) hit.
+func (c *char) crownAttack(newWorld bool) {
+	tl := c.TalentLvlSkill()
+	ai := info.AttackInfo{
+		ActorIndex: c.Index(),
+		Abil:       "Palestar Crown",
+		AttackTag:  attacks.AttackTagElementalArt,
+		ICDTag:     attacks.ICDTagElementalArt,
+		ICDGroup:   attacks.ICDGroupAnastasyaSkill,
+		StrikeType: attacks.StrikeTypeDefault,
+		Element:    attributes.Cryo,
+		Durability: 25,
+		Mult:       crown[tl],
+	}
+	ap := combat.NewCircleHitOnTarget(c.Core.Combat.PrimaryTarget(), nil, 6)
+	c.Core.QueueAttack(ai, ap, 0, 0)
+	second := ai
+	if g, ok := c.glimmer("Palestar Crown", crownSSC[tl], crownSSW[tl]); ok {
+		second = g
+	}
+	c.Core.QueueAttack(second, ap, crownGap, crownGap)
+	if newWorld {
+		btl := c.TalentLvlBurst()
+		c.Core.QueueAttack(c.sscOrGlimmer("Palestar Crown (New World)", burstCrownSSC[btl], burstCrownSSW[btl]), ap, crownBurstGap, crownBurstGap)
 	}
 }
 

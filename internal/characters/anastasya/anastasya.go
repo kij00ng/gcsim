@@ -17,17 +17,22 @@ import (
 // of gcsim (github.com/KQM-git/kqmsim, AGPL-3.0) and the in-game re-measurement in
 // github.com/Florian-Audouard/kqmsim/pull/6, checked against 60 fps release footage (youtu.be/x3xNgzYw0mU with
 // controller overlay, youtu.be/PWAZefUmFuM). The Hold E and Honor Burst hits and the N5 Seal timing are
-// read from that footage.
+// read from that footage. The Crown, how a Seal ends, how long Triumph is possible and the C1 bonus of shared Accolades
+// are from two 60 fps in-game recordings against a training dummy; the counts in
+// internal/tests/characters/anastasya_test.go are the ones seen there.
 //
 // Model:
-//   - Tap E: Blessing of Love + Palestar Crown (20s, 2 Cryo hits every 2s around the active character's target).
+//   - Tap E: Blessing of Love + Palestar Crown (20s, 2 Cryo hits every 2s around the active character's target, ten
+//     attacks; one that is under way still lands when the Crown is gone).
 //     Hold E (hold=1): Blessing of Honor (15s, ends when she leaves the field): Normal Attacks become the 5-hit
 //     Blessed Spear string.
-//   - Q with Love: pauses the Crown for 20s, party Stellar Glimmer DMG up, the Crown adds a Stellar-Conduct hit.
-//     If Anastasya leaves the field during it she is Sealed (cannot be switched in); when the Seal ends, switching
-//     her in casts Palestar Edict: Triumph by itself.
-//   - Q with Honor: pauses Honor for 14s and Seals the other party members; when the Seal ends each of them allows
-//     one Palestar Edict: Doom (E, up to 3, each stronger than the last).
+//   - Q with Love: party Stellar Glimmer DMG up for 20s, the Crown adds a Stellar-Conduct hit and its timer stands
+//     still from the cast until the 20s are over. If Anastasya leaves the field during it she is Sealed (cannot be
+//     switched in); when the Seal ends, switching her in casts Palestar Edict: Triumph by itself, until 26s after To
+//     the New World started.
+//   - Q with Honor: pauses Honor for 14s and Seals the other party members for at most as long. When Normal Attacks
+//     break the Seal each of them allows one Palestar Edict: Doom (E, up to 3, each stronger than the last). A Seal
+//     that runs out, or that ends with the Blessing because of a new E, allows none.
 //   - Seal gauge: 100 (Love) / 120 (Honor), -1 every 12 frames. Love: -2 per Stellar Glimmer hit on an opponent.
 //     Honor: -10/20/20/30/30 per Blessed Spear attack 1-5, whether it hits or not.
 //   - Radiance: Stellar-Conduct inside a Polestar Field, Stellar Swirl for 8s after a Stellar Swirl. Hits that
@@ -41,6 +46,8 @@ const (
 	blessHonor
 )
 
+// Statuses and buffs of a character share one list, and a second one with the same key replaces the first: the buffs
+// of this kit must not reuse these keys.
 const (
 	loveKey       = "anastasya-love"
 	honorKey      = "anastasya-honor"
@@ -49,7 +56,7 @@ const (
 	honorBurstKey = "anastasya-evernight"
 	triumphKey    = "anastasya-triumph-ready"
 	accoladeKey   = "anastasya-accolades"
-	triumphDur    = 20 * 60
+	triumphDur    = 26 * 60 // from the start of To the New World (footage: 25.9 to 26.1s, three times)
 )
 
 type char struct {
@@ -62,6 +69,7 @@ type char struct {
 	loveToSeal bool               // leaving the field Seals her (once per To the New World)
 	sealEnd    [info.MaxChars]int // frame each member's last Seal ended (-1 = never)
 	triumphF   int
+	triumphEnd int // Triumph is possible until this frame
 	doomsReady int
 	doomStage  int
 	c6AllUnits bool // C6 Honor hit: counts the Accolades of every member

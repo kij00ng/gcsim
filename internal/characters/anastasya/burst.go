@@ -65,12 +65,13 @@ func (c *char) burstLove() action.Info {
 		Mult:       burstLove[c.TalentLvlBurst()],
 	}
 	c.Core.QueueAttack(ai, c.burstArea(), loveHitmark, loveHitmark)
+	if c.StatusIsActive(crownKey) {
+		c.ExtendStatus(crownKey, loveStart+loveDur) // pauses the Crown timer
+	}
+	c.AddStatus(loveBurstKey, loveStart+loveDur, false)
 	c.QueueCharTask(func() {
-		if c.StatusIsActive(crownKey) {
-			c.ExtendStatus(crownKey, loveDur) // pauses the Crown timer
-		}
-		c.AddStatus(loveBurstKey, loveDur, false)
 		c.loveToSeal = true
+		c.triumphEnd = c.Core.F + triumphDur
 		c.glimmerBuff(burstGlimmer[c.TalentLvlBurst()])
 	}, loveStart)
 	return action.Info{
@@ -109,7 +110,7 @@ func (c *char) burstArea() info.AttackPattern {
 func (c *char) glimmerBuff(v float64) {
 	for _, x := range c.Core.Player.Chars() {
 		x.AddReactBonusMod(character.ReactBonusMod{
-			Base: modifier.NewBase("anastasya-new-world", loveDur),
+			Base: modifier.NewBase("anastasya-new-world-dmg", loveDur),
 			Amount: func(ai info.AttackInfo) float64 {
 				if !ai.AttackTag.IsStellar() {
 					return 0

@@ -14,7 +14,8 @@ const (
 
 // a1: The Radiant Reign of Night. Party CRIT DMG +12% for 20s after E (Accolades). From the start of a member's
 // Seal until 8s after it ends, that member's Accolades are divided equally among the members without such a window,
-// on top of the ones they already have. C1: Cryo ATK +15% / others EM +60, the Sealed members keep theirs,
+// on top of the ones they already have. C1: a Cryo member's Accolades give ATK +15%, others' EM +60, also to the
+// members they are shared with (footage: Anastasya gets EM from a Sealed Electro member); the Sealed members keep theirs,
 // Anastasya's share x3. C4: all Accolade bonuses x1.3.
 func (c *char) a1OnSkill() {
 	if c.Base.Ascension < 1 {
@@ -31,42 +32,50 @@ func (c *char) accoladesShared(x *character.CharWrapper) bool {
 	return x.Sealed || (end >= 0 && c.Core.F < end+accoladeAfter)
 }
 
-func (c *char) accoladeUnits(x *character.CharWrapper) float64 {
-	u := 0.0
+// accoladeUnits: x's Accolades, and how many of them were given by Cryo members (C1 follows the giver's element).
+func (c *char) accoladeUnits(x *character.CharWrapper) (total, cryo float64) {
+	add := func(o *character.CharWrapper, u float64) {
+		total += u
+		if o.Base.Element == attributes.Cryo {
+			cryo += u
+		}
+	}
 	shared := c.accoladesShared(x)
-	all := c.c6AllUnits && x.Index() == c.Index()
 	if x.StatusIsActive(accoladeKey) && (!shared || c.Base.Cons >= 1) {
-		u = 1
+		add(x, 1)
 	}
 	if !shared {
-		share := 0.0
+		all := c.c6AllUnits && x.Index() == c.Index()
 		receivers := 0.0
 		for _, o := range c.Core.Player.Chars() {
 			if !c.accoladesShared(o) {
 				receivers++
-				if all && o.Index() != x.Index() && o.StatusIsActive(accoladeKey) {
-					u++
-				}
-				continue
-			}
-			if !o.StatusIsActive(accoladeKey) {
-				continue
-			}
-			if o.Index() == c.Index() && c.Base.Cons >= 1 {
-				share += 3
-			} else {
-				share++
 			}
 		}
 		if all {
 			receivers = 1
 		}
-		u += share / receivers
+		for _, o := range c.Core.Player.Chars() {
+			if o.Index() == x.Index() || !o.StatusIsActive(accoladeKey) {
+				continue
+			}
+			switch {
+			case !c.accoladesShared(o):
+				if all {
+					add(o, 1)
+				}
+			case o.Index() == c.Index() && c.Base.Cons >= 1:
+				add(o, 3/receivers)
+			default:
+				add(o, 1/receivers)
+			}
+		}
 	}
 	if c.Base.Cons >= 4 {
-		u *= 1.3
+		total *= 1.3
+		cryo *= 1.3
 	}
-	return u
+	return total, cryo
 }
 
 func (c *char) a1Init() {
@@ -77,10 +86,10 @@ func (c *char) a1Init() {
 		this := x
 		m := make([]float64, attributes.EndStatType)
 		this.AddStatMod(character.StatMod{
-			Base:         modifier.NewBase("anastasya-accolades", -1),
+			Base:         modifier.NewBase("anastasya-a1", -1),
 			AffectedStat: attributes.NoStat,
 			Amount: func() []float64 {
-				u := c.accoladeUnits(this)
+				u, cryo := c.accoladeUnits(this)
 				if u == 0 {
 					return nil
 				}
@@ -88,11 +97,8 @@ func (c *char) a1Init() {
 				m[attributes.ATKP] = 0
 				m[attributes.EM] = 0
 				if c.Base.Cons >= 1 {
-					if this.Base.Element == attributes.Cryo {
-						m[attributes.ATKP] = 0.15 * u
-					} else {
-						m[attributes.EM] = 60 * u
-					}
+					m[attributes.ATKP] = 0.15 * cryo
+					m[attributes.EM] = 60 * (u - cryo)
 				}
 				return m
 			},

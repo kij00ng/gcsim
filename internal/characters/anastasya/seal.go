@@ -65,13 +65,20 @@ func (c *char) entranceTriumph() {
 	}, 1)
 }
 
-// sealOthers: The Evernight Yields to Dawn Seals the other members.
+// sealOthers: The Evernight Yields to Dawn Seals the other members, for as long as it lasts.
 func (c *char) sealOthers() {
 	c.doomsReady = 0
 	c.doomStage = 0
-	if len(c.Core.Player.Chars()) > 1 {
-		c.startSeal(false, honorSealGauge)
+	if len(c.Core.Player.Chars()) == 1 {
+		return
 	}
+	c.startSeal(false, honorSealGauge)
+	src := c.sealSrc
+	c.Core.Tasks.Add(func() {
+		if c.sealSrc == src {
+			c.endHonorSeal()
+		}
+	}, honorSealDur)
 }
 
 func (c *char) startSeal(self bool, gauge float64) {
@@ -103,11 +110,22 @@ func (c *char) honorSealHit(points float64) {
 	}
 }
 
+// endHonorSeal: the Seal ends with The Evernight Yields to Dawn or with the Blessing of Honor.
+func (c *char) endHonorSeal() {
+	if c.sealGauge > 0 && !c.sealSelf {
+		c.unseal(false)
+	}
+}
+
 func (c *char) lowerSeal(points float64) {
 	c.sealGauge -= points
-	if c.sealGauge > 0 {
-		return
+	if c.sealGauge <= 0 {
+		c.unseal(true)
 	}
+}
+
+// unseal: only a Seal whose gauge ran out (broken) allows Triumph or Doom.
+func (c *char) unseal(broken bool) {
 	c.sealGauge = 0
 	n := 0
 	for i, x := range c.Core.Player.Chars() {
@@ -119,11 +137,16 @@ func (c *char) lowerSeal(points float64) {
 	}
 	c.Core.Log.NewEvent("anastasya unsealed", glog.LogCharacterEvent, c.Index()).
 		Write("self", c.sealSelf).
+		Write("broken", broken).
 		Write("sealed_for", c.Core.F-c.sealSrc)
 	if c.sealSelf {
-		c.AddStatus(triumphKey, triumphDur, false)
+		if left := c.triumphEnd - c.Core.F; left > 0 {
+			c.AddStatus(triumphKey, left, false)
+		}
 		return
 	}
-	c.doomsReady = min(n, maxDooms)
+	if broken {
+		c.doomsReady = min(n, maxDooms)
+	}
 	c.DeleteStatus(c6HonorTapKey)
 }
