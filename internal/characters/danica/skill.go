@@ -12,18 +12,19 @@ import (
 	"github.com/genshinsim/gcsim/pkg/core/player/shield"
 )
 
-// Measured in release videos (60fps). "Swap" is the frame the other members' names light up in the party list; the
-// quickest real swaps follow 3-5f later.
-//   - E: hit 24f, cooldown starts at 20f, Burst icon lights up at 34f (the quickest real Burst 40-43f), N1 38f, swap
-//     45-46f in six of eleven casts (43f without an enemy, 49-50f right after another hit, 39f when a Normal Attack was
-//     started). KQM's kqmsim also uses 34f for Burst, dash and jump.
+// Measured in release videos (60fps) and in C0 recordings. "Swap" is the frame the other members' names light up in the
+// party list; the quickest real swaps follow 3-5f later.
+//   - E: hit 24f, cooldown starts at 20f, Burst icon lights up at 34f (the quickest real Burst 40-43f), hit to N1 hit
+//     36f, swap 45-46f in six of eleven casts (43f without an enemy, 49-50f right after another hit, 39f when a Normal
+//     Attack was started). KQM's kqmsim also uses 34f for Burst, dash and jump.
 //   - Will to Purge: hit 44f, purge to purge and Burst 59-60f, swap 73-75f in 16 of 22 (the others hit 6-8f later and
-//     open at 78-87f), purge hit to the next Normal Attack hit 59-63f.
+//     open at 78-87f), dash 80f (mashed in seven casts: 80, 80, 84, 84, 84, 85, 85f). Purge hit to the next Normal
+//     Attack hit: 58f for N3 (+40% attack speed), 61-62f for N4 (+60%).
 //   - Will to Protect: swap-in to hit 42f (reaction text at 41-44f in four swap-ins, the number about 10f later), Burst
 //     59-60f, swap 72-73f, N1 and E 75f.
 //
-// ESTIMATE: dash and jump after the special skills, particle cooldown (Will to Protect gives none shortly after E, but
-// does 16s later).
+// ESTIMATE: jump after Will to Purge (same as dash), Will to Purge into N1 or N2, dash and jump after Will to Protect,
+// particle cooldown (Will to Protect gives none shortly after E, but does 16s later).
 const (
 	skillHitmark   = 24
 	purgeHitmark   = 44
@@ -39,11 +40,14 @@ var (
 	skillFrames   []int
 	purgeFrames   []int
 	protectFrames []int
+
+	// Will to Purge into the next Normal Attack, by the step of the string it continues with
+	purgeAttackFrames = []int{81, 81, 75, 82}
 )
 
 func init() {
 	skillFrames = frames.InitAbilSlice(46)
-	skillFrames[action.ActionAttack] = 38
+	skillFrames[action.ActionAttack] = 36
 	skillFrames[action.ActionBurst] = 34
 	skillFrames[action.ActionDash] = 34
 	skillFrames[action.ActionJump] = 34
@@ -52,8 +56,8 @@ func init() {
 	purgeFrames = frames.InitAbilSlice(81)
 	purgeFrames[action.ActionSkill] = 59
 	purgeFrames[action.ActionBurst] = 59
-	purgeFrames[action.ActionDash] = 59
-	purgeFrames[action.ActionJump] = 59
+	purgeFrames[action.ActionDash] = 80
+	purgeFrames[action.ActionJump] = 80
 	purgeFrames[action.ActionSwap] = 74
 
 	// the animation starts 1f after the swap-in (see protect), so these are the measured values - 1
@@ -146,9 +150,14 @@ func (c *char) purge(mult float64) action.Info {
 	c.c1OnSpecial()
 	c.Core.Log.NewEvent("danica will to purge", glog.LogCharacterEvent, c.Index()).Write("purges", c.purges)
 	return action.Info{
-		Frames:          frames.NewAbilFunc(purgeFrames),
-		AnimationLength: purgeFrames[action.InvalidAction],
-		CanQueueAfter:   purgeFrames[action.ActionDash],
+		Frames: func(next action.Action) int {
+			if next == action.ActionAttack {
+				return purgeAttackFrames[c.nextHit()]
+			}
+			return purgeFrames[next]
+		},
+		AnimationLength: purgeAttackFrames[normalHitNum-1],
+		CanQueueAfter:   purgeFrames[action.ActionSkill],
 		State:           action.SkillState,
 	}
 }

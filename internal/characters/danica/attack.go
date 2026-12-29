@@ -13,9 +13,10 @@ import (
 
 const normalHitNum = 4
 
-// Measured from the damage log (hit to hit, attack speed +0%): N1-N2 40f, N2-N3a 47f, N3a-N3b 18f, N3b-N4 61f;
-// N4-N4 57-60f at +60%. Those gaps include hitlag (about 5f per hit,
-// from N4 hit to Will to Purge hit 45-52f with a 44f hitmark).
+// Measured hit to hit, from the flash of the enemy in C0 recordings (attack speed +0%): N1-N2 37f, N2-N3a 47f,
+// N3a-N3b 18f, N3b-N4 56f (44-46f at +40%), N4-N1 61f. N4-N4 is 57-60f at +60% in the damage log of a release video.
+// Those gaps include hitlag (about 5f per hit, from N4 hit to Will to Purge hit 45-52f with a 44f hitmark).
+// ESTIMATE: N4 into N2 or N3 (one or two Will to Purge used) is kept at the N4-N4 value.
 // The special skill, Burst, dash and swap cancel right after the hit; N3 can be cancelled after its first hit.
 var (
 	attackFrames   [][]int
@@ -23,9 +24,12 @@ var (
 	attackRadius   = []float64{2.2, 2.2, 2.5, 3}
 )
 
+// n4ToN1: N4 recovers faster into N1 than into another N4.
+const n4ToN1 = 66
+
 func init() {
 	attackFrames = make([][]int, normalHitNum)
-	next := []int{33, 33, 70, 82}
+	next := []int{30, 33, 65, 82}
 	for i := range attackFrames {
 		attackFrames[i] = frames.InitNormalCancelSlice(attackHitmarks[i][0]+1, next[i]+10)
 		attackFrames[i][action.ActionAttack] = next[i]
@@ -36,9 +40,7 @@ func init() {
 
 func (c *char) Attack(p map[string]int) (action.Info, error) {
 	anchor := c.anchorActive()
-	if anchor && c.NormalCounter < c.skippedHits() {
-		c.NormalCounter = c.skippedHits()
-	}
+	c.NormalCounter = c.nextHit()
 	n := c.NormalCounter
 	spd := c.Stat(attributes.AtkSpd)
 	started := c.Core.F
@@ -77,7 +79,11 @@ func (c *char) Attack(p map[string]int) (action.Info, error) {
 	defer c.AdvanceNormalIndex()
 	return action.Info{
 		Frames: func(next action.Action) int {
-			return frames.AtkSpdAdjust(attackFrames[n][next], spd)
+			f := attackFrames[n][next]
+			if n == normalHitNum-1 && next == action.ActionAttack && c.nextHit() == 0 {
+				f = n4ToN1
+			}
+			return frames.AtkSpdAdjust(f, spd)
 		},
 		AnimationLength: attackFrames[n][action.InvalidAction],
 		CanQueueAfter:   frames.AtkSpdAdjust(attackHitmarks[n][0]+1, spd),
@@ -91,6 +97,14 @@ func (c *char) skippedHits() int {
 		return 0
 	}
 	return min(c.purges, normalHitNum-1)
+}
+
+// nextHit is the step (0-3) of the string the next Normal Attack uses.
+func (c *char) nextHit() int {
+	if !c.anchorActive() {
+		return c.NormalCounter
+	}
+	return max(c.NormalCounter, c.skippedHits())
 }
 
 // ownWillCB: Storm Anchor Normal Attack hits fill Will to Cleanse (once per attack action).
