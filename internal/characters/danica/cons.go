@@ -12,6 +12,8 @@ import (
 const (
 	c1ICDKey = "danica-c1-icd"
 	c4ICDKey = "danica-c4-icd"
+	edictKey = "danica-cleansing-edict"
+	edictDur = 6 * 60
 )
 
 // c1OnSpecial: 20 Energy on Will to Purge / Will to Protect, once every 14s.
@@ -23,9 +25,17 @@ func (c *char) c1OnSpecial() {
 	c.AddEnergy("danica-c1", 20)
 }
 
-// c2OnAnchor: 10 Raise a Chorus stacks for every party member when the Storm Anchor is summoned or its duration is
-// reset. Not modeled: Will to Protect on entering combat and the hold Will to Purge (the sim is always in combat).
-func (c *char) c2OnAnchor() {
+// edict: Cleansing Edict, 6s after the Will to Protect of C2: skill[hold=1] (in the game a held Normal Attack) is a Will to
+// Purge with 150% DMG that needs no Will.
+func (c *char) edict() bool { return c.StatusIsActive(edictKey) }
+
+func (c *char) holdPurge(p map[string]int) bool {
+	return p["hold"] > 0 && c.edict() && c.anchorActive()
+}
+
+// resetChorus: 10 Raise a Chorus stacks for every party member when the Storm Anchor is summoned or its duration is
+// reset, and with the hold Will to Purge.
+func (c *char) resetChorus() {
 	if c.Base.Cons < 2 {
 		return
 	}
@@ -34,15 +44,17 @@ func (c *char) c2OnAnchor() {
 	}
 }
 
-// c2Init: holders add 80% of Danica's ATK to Stellar-Conduct DMG (1 stack); Danica in Cleaner consumes up to
-// 2 stacks for 500% of her ATK.
+// c2Init: on entering combat (the start of the sim) the next swap-in triggers Will to Protect, see swapHooks.
+// Raise a Chorus: holders add 80% of Danica's ATK to Stellar-Conduct DMG (1 stack); Danica in Cleaner form consumes 2 stacks
+// for 500% of her ATK and gets nothing with only 1 left. The stacks end with the Storm Anchor.
 func (c *char) c2Init() {
 	if c.Base.Cons < 2 {
 		return
 	}
+	c.entry = true
 	c.Core.Events.Subscribe(event.OnEnemyHit, func(args ...any) {
 		atk := args[1].(*info.AttackEvent)
-		if atk.Info.AttackTag != attacks.AttackTagDirectStellarConduct {
+		if atk.Info.AttackTag != attacks.AttackTagDirectStellarConduct || !c.anchorActive() {
 			return
 		}
 		i := atk.Info.ActorIndex
@@ -50,9 +62,10 @@ func (c *char) c2Init() {
 			return
 		}
 		if i == c.Index() && c.form == formCleaner {
-			n := min(c.chorus[i], 2)
-			c.chorus[i] -= n
-			atk.Info.FlatDmg += 5 * c.TotalAtk()
+			if c.chorus[i] >= 2 {
+				c.chorus[i] -= 2
+				atk.Info.FlatDmg += 5 * c.TotalAtk()
+			}
 			return
 		}
 		c.chorus[i]--

@@ -16,12 +16,14 @@ import (
 //
 // Talent values come from the 7.3 datamine. Frames and mechanics were read from release footage: a 60 fps C0 guide
 // with an on-screen damage log (youtu.be/aLBahz6OIGo) and a kit showcase (youtu.be/z0fVNf2zIMM). Values marked
-// ESTIMATE could not be seen there (Charged Attack, plunges, hitlag, hitboxes, some cancels).
+// ESTIMATE could not be seen there (Charged Attack, plunges, hitlag, some cancels). Rules the kit text leaves open come
+// from the 7.3 ability config (Avatar_Danica_* in AnimeGameData).
 //
 // Model:
 //   - Storm Anchor (E, 25s, not refreshed by a recast) follows the active character. Off-field: the active
 //     character's Electro/Cryo hits trigger a coordinated attack (1.5s ICD) and give 50 Will to Cleanse.
 //     On-field: Normal Attacks become the 4-hit Storm Anchor string (Electro, 25 Will each), no Charged Attack.
+//     No Will comes from other characters' hits in Cleaner form, nor from her own hits in Royal Guard form.
 //   - Full Will (100): swapping Danica in triggers Will to Protect (Royal Guard form, Royal Aegis shield, 16s CD,
 //     refreshes the Anchor); pressing E on-field uses Will to Purge (Cleaner form).
 //   - The first special skill fixes the form for as long as the Anchor lasts (no Royal Guard -> Cleaner at C0).
@@ -63,6 +65,8 @@ type char struct {
 	anchorSrc int
 	chorus    []int // C2 Raise a Chorus stacks per party member
 	c1Mult    float64
+	riteFill  bool // the Rite has not filled the Will yet
+	entry     bool // C2: the next swap-in triggers Will to Protect
 	aegis     *shield.Tmpl
 }
 
@@ -123,6 +127,8 @@ func (c *char) Condition(fields []string) (any, error) {
 		return c.canPurge(), nil
 	case "purges":
 		return c.purges, nil
+	case "edict":
+		return c.edict(), nil
 	default:
 		return c.Character.Condition(fields)
 	}
@@ -137,7 +143,7 @@ func (c *char) ActionReady(a action.Action, p map[string]int) (bool, action.Fail
 	if c.protectF == c.Core.F {
 		return false, action.SwapCD // the Will to Protect animation starts next frame (see protect)
 	}
-	if a == action.ActionSkill && c.canPurge() && c.Core.Player.Active() == c.Index() {
+	if a == action.ActionSkill && (c.canPurge() || c.holdPurge(p)) && c.Core.Player.Active() == c.Index() {
 		return true, action.NoFailure
 	}
 	return c.Character.ActionReady(a, p)

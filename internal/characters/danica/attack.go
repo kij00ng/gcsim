@@ -107,11 +107,11 @@ func (c *char) nextHit() int {
 	return max(c.NormalCounter, c.skippedHits())
 }
 
-// ownWillCB: Storm Anchor Normal Attack hits fill Will to Cleanse (once per attack action).
+// ownWillCB: Storm Anchor Normal Attack hits fill Will to Cleanse (once per attack action), but not as a Royal Guard.
 func (c *char) ownWillCB() info.AttackCBFunc {
 	done := false
 	return func(a info.AttackCB) {
-		if done || a.Target.Type() != info.TargettableEnemy {
+		if done || a.Target.Type() != info.TargettableEnemy || c.form == formGuard {
 			return
 		}
 		done = true

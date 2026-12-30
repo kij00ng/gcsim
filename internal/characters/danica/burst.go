@@ -19,10 +19,13 @@ import (
 // A Will to Purge right after the Burst takes about 10f longer than usual (70-71f to the next one, 82-85f to swap),
 // which is the hitlag of the remaining hits: the halt times are the ones of KQM's kqmsim (AGPLv3). The first hit's is
 // left out, as it lands on the frame the Burst can be cancelled.
+//
+// Ability config: hits 1, 3 and 5 apply Electro without ICD, hits 2 and 4 apply none.
 var (
 	burstFrames    []int
 	burstHitmarks  = []int{102, 110, 119, 133, 164}
 	burstHaltTimes = []float64{0, 0.02, 0.02, 0.03, 0.06}
+	burstGauge     = []info.Durability{25, 0, 25, 0, 25}
 )
 
 const burstDur = 20 * 60
@@ -34,19 +37,20 @@ func init() {
 func (c *char) radiance() bool { return c.StatusIsActive(reactable.PolestarFieldKey) }
 
 func (c *char) Burst(p map[string]int) (action.Info, error) {
-	rad := c.radiance()
 	tl := c.TalentLvlBurst()
+	c.AddStatus(burstBuffKey, burstDur, false)
+	c.riteFill = true
 	for i, hm := range burstHitmarks {
 		ai := info.AttackInfo{
 			ActorIndex: c.Index(),
 			Abil:       "Rite to Cleanse the World",
 			AttackTag:  attacks.AttackTagElementalBurst,
-			ICDTag:     attacks.ICDTagElementalBurst,
+			ICDTag:     attacks.ICDTagNone,
 			ICDGroup:   attacks.ICDGroupDefault,
 			StrikeType: attacks.StrikeTypeBlunt,
 			PoiseDMG:   100,
 			Element:    attributes.Electro,
-			Durability: 25,
+			Durability: burstGauge[i],
 			Mult:       burstMid[tl],
 
 			HitlagFactor:     0.01,
@@ -62,14 +66,17 @@ func (c *char) Burst(p map[string]int) (action.Info, error) {
 			ssc = burstLastSSC[tl]
 		}
 		ap := combat.NewCircleHitOnTarget(c.Core.Combat.Player(), nil, 7)
-		c.Core.QueueAttack(ai, ap, hm, hm)
-		if rad && ssc > 0 {
-			c.Core.QueueAttack(c.sscAI("Rite to Cleanse the World", ssc), ap, hm, hm+2)
+		if ssc > 0 {
+			// the Radiance counts when the hit lands, before its own Electro
+			c.Core.Tasks.Add(func() {
+				if c.radiance() {
+					c.Core.QueueAttack(c.sscAI("Rite to Cleanse the World", ssc), ap, 0, 2)
+				}
+			}, hm)
 		}
+		c.Core.QueueAttack(ai, ap, hm, hm)
 	}
-	if rad {
-		c.QueueCharTask(c.riteBuff, burstHitmarks[0])
-	}
+	c.riteBuff()
 	c.SetCD(action.ActionBurst, 18*60)
 	c.ConsumeEnergy(5)
 	return action.Info{
@@ -80,12 +87,19 @@ func (c *char) Burst(p map[string]int) (action.Info, error) {
 	}, nil
 }
 
-// riteBuff: for 20s, Royal Guard raises party ATK, Cleaner fills Will and raises Will to Purge DMG (purge()).
-func (c *char) riteBuff() {
-	c.AddStatus(burstBuffKey, burstDur, false)
-	if c.form == formCleaner {
+// rite: the enhancements last for 20s from the cast and only work during the Radiance.
+func (c *char) rite() bool { return c.StatusIsActive(burstBuffKey) && c.radiance() }
+
+// fillWill: the Rite fills the Will once per Burst, as soon as Danica is a Cleaner in the Radiance.
+func (c *char) fillWill() {
+	if c.riteFill && c.form == formCleaner && c.rite() {
+		c.riteFill = false
 		c.will = willMax
 	}
+}
+
+// riteBuff: Royal Guard raises party ATK. Cleaner fills Will (fillWill) and raises Will to Purge DMG (purge()).
+func (c *char) riteBuff() {
 	guardMult := 1.0
 	if c.Base.Cons >= 1 {
 		guardMult = 2
@@ -98,7 +112,7 @@ func (c *char) riteBuff() {
 			AffectedStat: attributes.ATK,
 			Extra:        true,
 			Amount: func() []float64 {
-				if !c.inGuard() || !c.StatusIsActive(burstBuffKey) {
+				if !c.inGuard() || !c.rite() {
 					return nil
 				}
 				m[attributes.ATK] = min(burstAtkRatio[tl]*c.baseAtk(), burstAtkMax[tl]) * guardMult

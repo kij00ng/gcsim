@@ -23,8 +23,9 @@ import (
 //   - Will to Protect: swap-in to hit 42f (reaction text at 41-44f in four swap-ins, the number about 10f later), Burst
 //     59-60f, swap 72-73f, N1 and E 75f.
 //
-// ESTIMATE: jump after Will to Purge (same as dash), Will to Purge into N1 or N2, dash and jump after Will to Protect,
-// particle cooldown (Will to Protect gives none shortly after E, but does 16s later).
+// Ability config: E and Will to Protect share a 16s particle cooldown per enemy, E and the coordinated attack have no ICD.
+//
+// ESTIMATE: jump after Will to Purge (same as dash), Will to Purge into N1 or N2, dash and jump after Will to Protect.
 const (
 	skillHitmark   = 24
 	purgeHitmark   = 44
@@ -32,8 +33,9 @@ const (
 	skillCD        = 18 * 60
 	skillCDStart   = 20
 	particleCount  = 5
-	particleICD    = 10 * 60
+	particleICD    = 16 * 60
 	particleICDKey = "danica-particle-icd"
+	edictHold      = 15 // C2: a Normal Attack held for 0.25s becomes a Will to Purge
 )
 
 var (
@@ -69,14 +71,19 @@ func init() {
 }
 
 func (c *char) Skill(p map[string]int) (action.Info, error) {
+	if c.holdPurge(p) {
+		c.DeleteStatus(edictKey)
+		c.resetChorus()
+		return c.purge(1.5, edictHold), nil
+	}
 	if c.canPurge() {
-		return c.purge(1), nil
+		return c.purge(1, 0), nil
 	}
 	ai := info.AttackInfo{
 		ActorIndex: c.Index(),
 		Abil:       "Scouring Anchor",
 		AttackTag:  attacks.AttackTagElementalArt,
-		ICDTag:     attacks.ICDTagElementalArt,
+		ICDTag:     attacks.ICDTagNone,
 		ICDGroup:   attacks.ICDGroupDefault,
 		StrikeType: attacks.StrikeTypeBlunt,
 		PoiseDMG:   75,
@@ -100,12 +107,21 @@ func (c *char) summonAnchor() {
 	if c.anchorActive() {
 		return
 	}
-	c.AddStatus(anchorKey, anchorDur, false)
-	c.anchorSrc = c.Core.F
 	c.will = 0
 	c.leaveForm()
-	c.c2OnAnchor()
-	c.shredTick(c.anchorSrc)()
+	c.DeleteStatus(protectCDKey) // a new Anchor from E makes Will to Protect available again
+	c.placeAnchor()
+}
+
+// placeAnchor puts out a new Storm Anchor or resets the duration of the one that is out.
+func (c *char) placeAnchor() {
+	isNew := !c.anchorActive()
+	c.AddStatus(anchorKey, anchorDur, false)
+	c.resetChorus()
+	if isNew {
+		c.anchorSrc = c.Core.F
+		c.shredTick(c.anchorSrc)()
+	}
 }
 
 func (c *char) particleCB(a info.AttackCB) {
@@ -130,34 +146,35 @@ func (c *char) sscAI(abil string, mult float64) info.AttackInfo {
 	}
 }
 
-// purge: Will to Purge (on-field, full Will) -> Maid: Cleaner. mult scales the DMG (C2 hold version: 1.5).
-func (c *char) purge(mult float64) action.Info {
+// purge: Will to Purge (on-field, full Will) -> Maid: Cleaner. The C2 hold version deals 150% DMG and starts hold frames
+// later.
+func (c *char) purge(mult float64, hold int) action.Info {
 	c.will = 0
 	ai := c.sscAI("Will to Purge", purge[c.TalentLvlSkill()]*mult)
 	c.enterCleaner()
 	// Rite (Cleaner): Will to Purge DMG +x. Treated as a multiplier on the hit (ESTIMATE: direct reaction hits
 	// ignore DMG%, so the exact stacking is unknown).
-	if c.StatusIsActive(burstBuffKey) {
+	if c.rite() {
 		ai.Mult *= 1 + burstPurgeBonus[c.TalentLvlBurst()]*c.c1Mult
 	}
 	snapCB := c.c6PurgeCrit()
-	c.Core.QueueAttack(ai, combat.NewCircleHitOnTarget(c.Core.Combat.PrimaryTarget(), nil, 5), purgeHitmark, purgeHitmark, snapCB)
+	c.Core.QueueAttack(ai, combat.NewCircleHitOnTarget(c.Core.Combat.PrimaryTarget(), nil, 5), purgeHitmark+hold, purgeHitmark+hold, snapCB)
 	c.purges++
 	if c.purges >= maxPurges {
 		src := c.anchorSrc
-		c.QueueCharTask(func() { c.breakAnchor(src) }, purgeHitmark+1)
+		c.QueueCharTask(func() { c.breakAnchor(src) }, purgeHitmark+hold+1)
 	}
 	c.c1OnSpecial()
 	c.Core.Log.NewEvent("danica will to purge", glog.LogCharacterEvent, c.Index()).Write("purges", c.purges)
 	return action.Info{
 		Frames: func(next action.Action) int {
 			if next == action.ActionAttack {
-				return purgeAttackFrames[c.nextHit()]
+				return purgeAttackFrames[c.nextHit()] + hold
 			}
-			return purgeFrames[next]
+			return purgeFrames[next] + hold
 		},
-		AnimationLength: purgeAttackFrames[normalHitNum-1],
-		CanQueueAfter:   purgeFrames[action.ActionSkill],
+		AnimationLength: purgeAttackFrames[normalHitNum-1] + hold,
+		CanQueueAfter:   purgeFrames[action.ActionSkill] + hold,
 		State:           action.SkillState,
 	}
 }
@@ -178,24 +195,24 @@ func (c *char) enterCleaner() {
 	}
 	c.leaveForm()
 	c.form = formCleaner
-	if c.StatusIsActive(burstBuffKey) {
-		c.will = willMax // Rite: Cleaner fills Will to Cleanse
-	}
+	c.fillWill()
 	c.c4OnCleaner()
 }
 
 // protect: Will to Protect (swap-in, full Will) -> Maid: Royal Guard with the Royal Aegis. It resets the Anchor's
-// duration and locks Danica in its animation.
+// duration, puts out an Anchor if there is none (C2) and locks Danica in its animation.
 func (c *char) protect() {
 	c.will = 0
 	c.AddStatus(protectCDKey, protectCD, false)
-	c.AddStatus(anchorKey, anchorDur, false)
+	if c.form == formCleaner {
+		c.leaveForm() // C2
+	}
 	c.form = formGuard
+	c.placeAnchor()
 	ai := c.sscAI("Will to Protect", protect[c.TalentLvlSkill()])
 	c.Core.QueueAttack(ai, combat.NewCircleHitOnTarget(c.Core.Combat.Player(), nil, 6), protectHitmark, protectHitmark, c.particleCB)
 	c.addAegis(anchorDur)
 	c.c1OnSpecial()
-	c.c2OnAnchor()
 	c.Core.Log.NewEvent("danica will to protect", glog.LogCharacterEvent, c.Index())
 
 	// the swap action is still being ticked here, so take over the animation on the next frame
@@ -257,7 +274,7 @@ func (c *char) anchorHooks() {
 		if ae.Info.Element != attributes.Electro && ae.Info.Element != attributes.Cryo {
 			return
 		}
-		if !c.StatusIsActive(willOtherKey) {
+		if c.form != formCleaner && !c.StatusIsActive(willOtherKey) {
 			c.AddStatus(willOtherKey, willOtherICD, false)
 			c.addWill(willOtherHit)
 		}
@@ -269,7 +286,7 @@ func (c *char) anchorHooks() {
 			ActorIndex: c.Index(),
 			Abil:       "Storm Anchor Coordinated Attack",
 			AttackTag:  attacks.AttackTagElementalArt,
-			ICDTag:     attacks.ICDTagElementalArt,
+			ICDTag:     attacks.ICDTagNone,
 			ICDGroup:   attacks.ICDGroupDefault,
 			StrikeType: attacks.StrikeTypeDefault,
 			Element:    attributes.Electro,
@@ -277,24 +294,32 @@ func (c *char) anchorHooks() {
 			Mult:       anchorCoord[c.TalentLvlSkill()],
 		}
 		trg := args[0].(info.Target)
-		c.Core.QueueAttack(ai, combat.NewCircleHitOnTarget(trg, nil, 3), 0, 10)
+		c.Core.QueueAttack(ai, combat.NewCircleHitOnTarget(trg, nil, 4), 0, 10)
 	}, "danica-anchor-hit")
 
 	c.Core.Events.Subscribe(event.OnTick, func(...any) {
 		if c.form != formNone && !c.anchorActive() {
 			c.leaveForm()
 		}
+		c.fillWill()
 	}, "danica-form-tick")
 }
 
 // swapHooks: Will to Protect on swap-in with full Will. The Cleaner form stays for the rest of the Anchor, so it
-// blocks Will to Protect.
+// blocks Will to Protect. The first swap-in at C2 needs neither the Will nor the Anchor and ends the Cleaner form.
 func (c *char) swapHooks() {
 	c.Core.Events.Subscribe(event.OnCharacterSwap, func(args ...any) {
 		prev := args[0].(int)
 		next := args[1].(int)
 		if prev == c.Index() {
 			c.c4OnLeaveField()
+			c.DeleteStatus(edictKey)
+		}
+		if next == c.Index() && c.entry {
+			c.entry = false
+			c.protect()
+			c.AddStatus(edictKey, edictDur, false)
+			return
 		}
 		if next != c.Index() || !c.anchorActive() || !c.willFull() || c.form == formCleaner || c.StatusIsActive(protectCDKey) {
 			return
