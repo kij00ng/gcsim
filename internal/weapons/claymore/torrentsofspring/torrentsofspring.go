@@ -49,24 +49,27 @@ func NewWeapon(c *core.Core, char *character.CharWrapper, p info.WeaponProfile) 
 			return mATK
 		},
 	})
-	for _, x := range c.Player.Chars() {
-		this := x
-		this.AddReactBonusMod(character.ReactBonusMod{
-			Base: modifier.NewBase("torrents-ssc-"+key, -1),
-			Amount: func(ai info.AttackInfo) float64 {
-				if ai.AttackTag != attacks.AttackTagDirectStellarConduct || c.Player.Active() != this.Index() {
-					return 0
-				}
-				if !char.StatusIsActive(measureKey) {
-					return 0
-				}
-				if char.StatusIsActive(enhancedKey) {
-					return 2 * ssc
-				}
-				return ssc
-			},
-		})
-	}
+	// party-wide mods are added on init: characters in later slots are not in the party yet
+	c.Events.Subscribe(event.OnInitialize, func(args ...any) {
+		for _, x := range c.Player.Chars() {
+			this := x
+			this.AddReactBonusMod(character.ReactBonusMod{
+				Base: modifier.NewBase("torrents-ssc-"+key, -1),
+				Amount: func(ai info.AttackInfo) float64 {
+					if ai.AttackTag != attacks.AttackTagDirectStellarConduct || c.Player.Active() != this.Index() {
+						return 0
+					}
+					if !char.StatusIsActive(measureKey) {
+						return 0
+					}
+					if char.StatusIsActive(enhancedKey) {
+						return 2 * ssc
+					}
+					return ssc
+				},
+			})
+		}
+	}, "torrents-init-"+key)
 
 	enhance := func() {
 		if char.StatusIsActive(measureKey) {
