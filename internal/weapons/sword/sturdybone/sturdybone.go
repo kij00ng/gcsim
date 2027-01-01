@@ -35,7 +35,7 @@ func NewWeapon(c *core.Core, char *character.CharWrapper, p info.WeaponProfile) 
 		return -0.15, false
 	})
 
-	naDmg := 0.12 + 0.4*float64(r)
+	naDmg := 0.12 + 0.04*float64(r)
 	c.Events.Subscribe(event.OnDash, func(args ...any) {
 		if c.Player.Active() != char.Index() {
 			return

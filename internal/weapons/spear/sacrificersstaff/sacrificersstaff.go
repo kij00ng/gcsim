@@ -50,7 +50,7 @@ func NewWeapon(c *core.Core, char *character.CharWrapper, p info.WeaponProfile) 
 		w.buff[attributes.ER] = erBuff * float64(w.stacks)
 
 		char.AddStatMod(character.StatMod{
-			Base: modifier.NewBaseWithHitlag(buffKey, 300),
+			Base: modifier.NewBaseWithHitlag(buffKey, 6*60),
 			Amount: func() []float64 {
 				return w.buff
 			},

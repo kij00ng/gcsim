@@ -29,7 +29,7 @@ func NewWeapon(c *core.Core, char *character.CharWrapper, p info.WeaponProfile) 
 
 	// no icd on this one
 	w.buff = make([]float64, attributes.EndStatType)
-	atkbonus := 0.06 + 0.02*float64(r)
+	dmgBonus := 0.06 + 0.02*float64(r)
 	// add on crit effect
 	c.Events.Subscribe(event.OnSkill, func(args ...any) {
 		if c.Player.Active() != char.Index() {
@@ -40,7 +40,7 @@ func NewWeapon(c *core.Core, char *character.CharWrapper, p info.WeaponProfile) 
 		}
 		if w.stacks < 2 {
 			w.stacks++
-			w.buff[attributes.ATKP] = atkbonus * float64(w.stacks)
+			w.buff[attributes.DmgP] = dmgBonus * float64(w.stacks)
 		}
 		char.AddAttackMod(character.AttackMod{
 			Base: modifier.NewBaseWithHitlag(buffKey, 720),

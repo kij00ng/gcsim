@@ -60,7 +60,7 @@ func NewWeapon(c *core.Core, char *character.CharWrapper, p info.WeaponProfile) 
 
 	const icdKey = "perception-icd"
 	cd := (13 - r) * 60
-	dmg := 2.1 * float64(r) * 0.3
+	dmg := 2.1 + 0.3*float64(r)
 
 	w.ai = info.AttackInfo{
 		ActorIndex: char.Index(),
