@@ -58,7 +58,11 @@ func (w *Weapon) Init() error {
 			},
 		})
 
+		// only the other party members get the energy
 		for _, char := range w.core.Player.Chars() {
+			if char.Index() == w.char.Index() {
+				continue
+			}
 			refundEnergy(char)
 		}
 	}

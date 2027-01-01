@@ -81,6 +81,10 @@ func NewWeapon(c *core.Core, char *character.CharWrapper, p info.WeaponProfile) 
 		if atk.Info.Element != attributes.Geo {
 			return
 		}
+		// the character who deals it has to be on the field
+		if atk.Info.ActorIndex != c.Player.Active() {
+			return
+		}
 		char.AddStatus(buffKey, 900, true)
 	}, fmt.Sprintf("urakumisugiri-%v", char.Base.Key.String()))
 
