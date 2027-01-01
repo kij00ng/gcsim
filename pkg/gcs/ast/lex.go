@@ -119,7 +119,7 @@ func NewLexer(file *File, input string) *Lexer {
 	l := &Lexer{
 		file:      file,
 		input:     input,
-		items:     make(chan Token),
+		items:     make(chan Token, 256), // buffered: a goroutine switch per token is most of the parse time on wasm
 		line:      1,
 		startLine: 1,
 	}
