@@ -73,8 +73,9 @@ func (c *char) Burst(p map[string]int) (action.Info, error) {
 			Mult:             burstMid[c.TalentLvlBurst()],
 		}
 
+		// the 2 extra hits also need a thundercloud nearby
 		midHits := 2
-		if c.Core.Player.GetMoonsignLevel() >= 2 {
+		if c.Core.Player.GetMoonsignLevel() >= 2 && c.Core.Status.Duration(reactable.LcKey) > 0 {
 			midHits += 2
 		}
 
@@ -88,7 +89,7 @@ func (c *char) Burst(p map[string]int) (action.Info, error) {
 		c.Core.QueueAttack(ai, ap, 0, burstHitmarkFinal)
 	}, burstHitmarkInitial)
 
-	c.SetCD(action.ActionBurst, 15*60)
+	c.SetCD(action.ActionBurst, 20*60)
 
 	c.ConsumeEnergy(4)
 
