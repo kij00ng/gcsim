@@ -47,6 +47,7 @@ func phantasmChargeCanQueueAfter(phaseStartOffset int) int {
 func init() {
 	chargeFrames = frames.InitAbilSlice(72)
 	chargeFrames[action.ActionAttack] = 29
+	chargeFrames[action.ActionCharge] = 48 // includes the windup of the second CA
 	chargeFrames[action.ActionSkill] = 48
 	chargeFrames[action.ActionBurst] = 48
 	chargeFrames[action.ActionDash] = 48
@@ -143,30 +144,34 @@ func heldChargeDuration(p map[string]int) int {
 	return min(max(p["hold"], 1), slitherMaxDuration)
 }
 
+// chargeWindupLeft is the windup still to play before a CA. The sheet's NA -> CA and
+// CA -> CA cancels (CA -> CA: 48f ordinary, 65f Phantasm) and the measured burst -> CA
+// already include it.
+func (c *char) chargeWindupLeft() int {
+	switch c.Core.Player.CurrentState() {
+	case action.NormalAttackState, action.ChargeAttackState, action.BurstState:
+		return 0
+	default:
+		return chargeWindup
+	}
+}
+
 func (c *char) tapPhantasmChargeAttack() (action.Info, error) {
 	c.clearPhantasmChargeLoop()
 	src := c.Core.F
 	c.chargeRoute.src = src
-	windup := 0
-
-	if c.Core.Player.CurrentState() == action.NormalAttackState {
-		windup = chargeWindup
-	}
-
-	if c.Core.Player.CurrentState() == action.BurstState {
-		windup = chargeWindup
-	}
+	windup := c.chargeWindupLeft()
 
 	c.QueueCharTask(func() {
 		c.startPhantasmPhase(src)
-	}, chargeWindup-windup)
+	}, windup)
 
 	return action.Info{
 		Frames: func(next action.Action) int {
-			return chargeWindup - windup + phantasmFrames[next]
+			return windup + phantasmFrames[next]
 		},
-		AnimationLength: chargeWindup - windup + phantasmAnimationLength,
-		CanQueueAfter:   chargeWindup - windup + 1,
+		AnimationLength: windup + phantasmAnimationLength,
+		CanQueueAfter:   windup + 1,
 		State:           action.ChargeAttackState,
 		OnRemoved: func(next action.AnimationState) {
 			if c.chargeRoute.src != src {
@@ -187,23 +192,19 @@ func (c *char) heldChargeAttack(p map[string]int) (action.Info, error) {
 
 	c.clearPhantasmChargeLoop()
 	src := c.Core.F
-	windup := 0
+	windup := c.chargeWindupLeft()
 	slitherDuration := heldChargeDuration(p)
 	c.chargeRoute.src = src
-
-	if c.Core.Player.CurrentState() == action.NormalAttackState {
-		windup = chargeWindup
-	}
 
 	c.QueueCharTask(func() {
 		if c.chargeRouteInterrupted(src) {
 			return
 		}
 		c.startSlitherPhase(src)
-	}, chargeWindup-windup)
+	}, windup)
 	c.QueueCharTask(func() {
 		c.finishHeldCharge(src)
-	}, chargeWindup-windup+slitherDuration)
+	}, windup+slitherDuration)
 
 	return action.Info{
 		Frames: func(next action.Action) int {
@@ -224,15 +225,15 @@ func (c *char) heldChargeAttack(p map[string]int) (action.Info, error) {
 			}
 			switch next {
 			case action.ActionCharge:
-				return chargeWindup - windup + slitherDuration + phantasmFrames[next]
+				return windup + slitherDuration + phantasmFrames[next]
 			case action.ActionAttack, action.ActionSkill, action.ActionBurst, action.ActionDash, action.ActionJump, action.ActionSwap, action.ActionWalk:
-				return chargeWindup - windup + slitherMinCancelFrames
+				return windup + slitherMinCancelFrames
 			default:
-				return chargeWindup - windup + slitherDuration + phantasmFrames[action.InvalidAction]
+				return windup + slitherDuration + phantasmFrames[action.InvalidAction]
 			}
 		},
-		AnimationLength: chargeWindup - windup + slitherDuration + phantasmFrames[action.InvalidAction],
-		CanQueueAfter:   chargeWindup - windup + 1,
+		AnimationLength: windup + slitherDuration + phantasmFrames[action.InvalidAction],
+		CanQueueAfter:   windup + 1,
 		State:           action.ChargeAttackState,
 		OnRemoved: func(next action.AnimationState) {
 			if next != action.ChargeAttackState {
@@ -341,12 +342,13 @@ func (c *char) startBasicChargeRelease(src int) {
 
 func (c *char) basicChargeAttack() (action.Info, error) {
 	c.clearPhantasmChargeLoop()
-	c.queueBasicChargeRelease()
+	windup := c.chargeWindupLeft()
+	c.QueueCharTask(c.queueBasicChargeRelease, windup)
 
 	return action.Info{
-		Frames:          frames.NewAbilFunc(chargeFrames),
-		AnimationLength: chargeFrames[action.InvalidAction],
-		CanQueueAfter:   basicChargeCanQueueAfter(),
+		Frames:          func(next action.Action) int { return windup + chargeFrames[next] },
+		AnimationLength: windup + chargeFrames[action.InvalidAction],
+		CanQueueAfter:   windup + basicChargeCanQueueAfter(),
 		State:           action.ChargeAttackState,
 	}, nil
 }
@@ -435,6 +437,13 @@ func (c *char) queuePhantasmPerformance(src int) {
 
 	for i, ai := range phantasmHits {
 		c.Core.Tasks.Add(func() {
+			// canceling before Nefer's own second hit drops it, the Shades still finish
+			if i == 3 && c.chargeRoute.src != src {
+				return
+			}
+			if i == 3 {
+				c.c6EndHit()
+			}
 			ai.Mult *= c.phantasmVeilBonus()
 			ai.FlatDmg *= c.phantasmVeilBonus()
 			offset := info.Point{X: phantasmOffsets[i][0], Y: phantasmOffsets[i][1]}

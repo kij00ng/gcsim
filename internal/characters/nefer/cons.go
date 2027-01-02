@@ -114,6 +114,21 @@ func (c *char) c6Charge(ai *info.AttackInfo) {
 		return
 	}
 
+	// change 2nd nefer hit to lunarbloom
+	ai.AttackTag = attacks.AttackTagDirectLunarBloom
+	ai.Durability = 0
+	ai.UseEM = true
+	ai.IgnoreDefPercent = 1
+	ai.Mult = c6PhantasmHit2EM + c.c1ShadeScaleBonus()
+	ai.FlatDmg = 0
+}
+
+// the end hit follows a performance whose second Nefer hit was not canceled
+func (c *char) c6EndHit() {
+	if c.Base.Cons < 6 {
+		return
+	}
+
 	c6EndHit := info.AttackInfo{
 		ActorIndex:       c.Index(),
 		Abil:             "Phantasm Performance (Shade C6)",
@@ -134,13 +149,5 @@ func (c *char) c6Charge(ai *info.AttackInfo) {
 		c.Core.QueueAttack(c6EndHit, ap, 1, 1)
 	}
 
-	c.Core.Tasks.Add(hook, phantasmAnimationLength)
-
-	// change 2nd nefer hit to lunarbloom
-	ai.AttackTag = attacks.AttackTagDirectLunarBloom
-	ai.Durability = 0
-	ai.UseEM = true
-	ai.IgnoreDefPercent = 1
-	ai.Mult = c6PhantasmHit2EM + c.c1ShadeScaleBonus()
-	ai.FlatDmg = 0
+	c.Core.Tasks.Add(hook, phantasmAnimationLength-phantasmHitmarks[3])
 }

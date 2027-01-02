@@ -17,6 +17,7 @@ const (
 	slitherKey       = "nefer-slither"
 	seedWindowKey    = "nefer-seed-window"
 	veilEMBuffKey    = "nefer-veil-em-buff"
+	veilEMStacks     = 3
 	seedAbsorbRadius = 6
 )
 
@@ -167,10 +168,6 @@ func (c *char) currentVeilStacks() int {
 	return c.veilTracker.Count()
 }
 
-func (c *char) veilStackFull(count int) bool {
-	return count >= c.maxVeilStacks
-}
-
 func (c *char) applyVeilThresholdBuff(count int) {
 	buff := make([]float64, attributes.EndStatType)
 	key := veilEMBuffKey
@@ -178,7 +175,12 @@ func (c *char) applyVeilThresholdBuff(count int) {
 	case c.c2VeilStackFull(count):
 		buff[attributes.EM] = 200
 		key = veilEMBuffKey + "-c2"
-	case c.veilStackFull(count):
+		c.DeleteStatMod(veilEMBuffKey)
+	case count >= veilEMStacks:
+		// C2 only changes the amount at 5 stacks, it does not add to this one
+		if c.StatModIsActive(veilEMBuffKey + "-c2") {
+			return
+		}
 		buff[attributes.EM] = 100
 	default:
 		return
